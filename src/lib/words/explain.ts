@@ -31,9 +31,9 @@ export async function requestExplanation(term: string, language: string, fetchIm
 }
 
 /** Whether the server can explain words at all, from the public runtime flags. */
-export function explainAvailable(cfg: { tier: string; demo: boolean; aiConfigured: boolean } | null): boolean {
+export function explainAvailable(cfg: { aiConfigured: boolean } | null): boolean {
   if (!cfg) return true; // unknown: try, and handle the answer
-  return cfg.aiConfigured && !(cfg.demo && cfg.tier !== "paid");
+  return cfg.aiConfigured;
 }
 
 /** Words always worth showing when nothing closer matches. */

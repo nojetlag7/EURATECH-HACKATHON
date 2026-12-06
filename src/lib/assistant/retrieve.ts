@@ -35,7 +35,7 @@ export type RetrieveContext = {
   journey?: JourneyId;
   nationality?: string;
   locale?: "en" | "fr";
-  /** The person's plan, only when they let Ask Cachet AI use it. */
+  /** The person's plan, only when they let Ask Alouette AI use it. */
   plan?: PlanSummary;
 };
 
@@ -157,7 +157,7 @@ export function retrieve(question: string, ctx: RetrieveContext = {}): Snippet[]
           text: `Closest in ${cName} to ${t.fr}${via}: ${e.local} (${sure}). Same: ${joinList(e.same)}. Different: ${joinList(e.differences)}. Closest equivalent, not identical.`,
         });
       } else if (r.kind === "glossary") {
-        add({ id: `nocmp:${t.id}`, kind: "nocompare", ref: t.id, text: `Cachet has no comparison for ${t.fr} in ${cName} yet.${r.kind === "glossary" && r.note ? " " + r.note : ""}` });
+        add({ id: `nocmp:${t.id}`, kind: "nocompare", ref: t.id, text: `Alouette has no comparison for ${t.fr} in ${cName} yet.${r.kind === "glossary" && r.note ? " " + r.note : ""}` });
       }
     }
   }
@@ -209,7 +209,7 @@ export function retrieve(question: string, ctx: RetrieveContext = {}): Snippet[]
         ? `Birth certificates from ${cName} usually come in French, so a sworn translation is usually not needed. This rule is still to be checked.`
         : fr === false
           ? `Birth certificates from ${cName} are usually not in French: a sworn translation is usually needed.`
-          : `Cachet does not know whether birth certificates from ${cName} come in French: plan for a sworn translation unless yours is in French.`;
+          : `Alouette does not know whether birth certificates from ${cName} come in French: plan for a sworn translation unless yours is in French.`;
     add({ id: `docs:${country}`, kind: "country-docs", ref: country, text });
   }
 

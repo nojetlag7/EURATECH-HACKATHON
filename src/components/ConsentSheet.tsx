@@ -27,9 +27,11 @@ export function ConsentSheet({
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    // No close() on cleanup: it fires "close", which would call onClose and
+    // unmount the sheet when React runs effects twice in development. A dialog
+    // removed from the page leaves the top layer by itself.
     const d = ref.current;
-    d?.showModal();
-    return () => d?.close();
+    if (d && !d.open) d.showModal();
   }, []);
   return (
     <dialog

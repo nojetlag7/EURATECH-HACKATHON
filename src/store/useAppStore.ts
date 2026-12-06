@@ -42,7 +42,12 @@ export const ChatMessage = z.object({
   at: z.string(),
   /** For an answer: the question it answers (snippets are rebuilt from it). */
   question: z.string().max(600).optional(),
-  mode: z.enum(["rules", "ai", "handoff", "nothing", "medical"]).optional(),
+  mode: z.enum(["rules", "ai", "handoff", "nothing", "medical", "general"]).optional(),
+  /** General answers (AI with live search): where the answer comes from, and the links the search returned. */
+  label: z.enum(["official", "general"]).optional(),
+  sources: z.array(z.object({ title: z.string().max(200), url: z.string().max(2000) })).max(8).optional(),
+  /** Sentences left out because no returned source states their figure. */
+  removedFigures: z.number().int().min(0).max(50).optional(),
   /** What Cachet removed from the question before keeping it (a card number, an IBAN, a password). */
   redacted: z.array(z.enum(["number", "iban", "secret"])).optional(),
   snippetIds: z.array(z.string()).default([]),

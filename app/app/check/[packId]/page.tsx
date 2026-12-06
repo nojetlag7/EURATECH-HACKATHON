@@ -1,15 +1,16 @@
 "use client";
-import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, use, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Upload, FlaskConical, Sparkles, RefreshCw, ChevronDown, ExternalLink, Quote, Pencil, ShieldAlert, Loader2, CircleCheckBig } from "lucide-react";
+import { Upload, Sparkles, RefreshCw, ChevronDown, ExternalLink, Quote, Pencil, ShieldAlert, Loader2, CircleCheckBig } from "lucide-react";
 import { packs, ruleMessages } from "@/lib/content";
 import { evaluate, requiredSlots } from "@/lib/engine/evaluate";
-import { samplesFor } from "@/lib/engine/cache";
+import { samplesFor, sampleManifest } from "@/lib/engine/cache";
 import { useAppStore } from "@/store/useAppStore";
 import { useT, useToday } from "@/store/hooks";
-import { extractFile, extractSample, fetchRuntimeConfig, type UploadError } from "@/lib/upload";
-import type { DocumentSlot, Extraction, Report, RuleResult } from "@/lib/contracts";
+import { extractFile, extractSample, type UploadError } from "@/lib/upload";
+import { ReadingFacts, ReadErrorBox, progressLabel, type ProgressState } from "@/components/ReadingPanel";
+import type { DocumentSlot, Extraction, Report, RuleResult, Verdict } from "@/lib/contracts";
 import { Pictogram } from "@/components/Pictogram";
 import { StatusChip } from "@/components/Chips";
 import { ConsentSheet } from "@/components/ConsentSheet";
@@ -19,7 +20,7 @@ import { formatChecked } from "@/lib/facts";
 import { MIN_CONFIDENCE } from "@/lib/engine/checks";
 import { listFits } from "@/lib/engine/categories";
 
-function ExtractionPreview({ slot, ex, onChange }: { slot: DocumentSlot; ex: Extraction; onChange: (e: Extraction) => void }) {
+function ExtractionPreview({ slot, ex, verdict, onChange }: { slot: DocumentSlot; ex: Extraction; verdict?: Verdict; onChange: (e: Extraction) => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const low = Object.entries(ex.fields).filter(([k, f]) => !ex.corrected.includes(k) && (f.confidence < MIN_CONFIDENCE || ex.unreadableFields.includes(k))).length;
@@ -34,6 +35,7 @@ function ExtractionPreview({ slot, ex, onChange }: { slot: DocumentSlot; ex: Ext
       </button>
       {open && (
         <div className="anim-rise space-y-2 px-4 pb-4">
+          <ReadingFacts ex={ex} verdict={verdict} />
           {Object.entries(ex.fields).map(([k, f]) => {
             const weak = !ex.corrected.includes(k) && (f.confidence < MIN_CONFIDENCE || ex.unreadableFields.includes(k));
             return (
@@ -241,16 +243,12 @@ function CheckInner({ packId }: { packId: string }) {
   const report = useAppStore((s) => s.reports[packId]);
   const setReport = useAppStore((s) => s.setReport);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [tier, setTier] = useState<"free" | "paid">("free");
+  const [progress, setProgress] = useState<Record<string, ProgressState | undefined>>({});
+  const [errors, setErrors] = useState<Record<string, UploadError | undefined>>({});
   const [consentFor, setConsentFor] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const reportRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetchRuntimeConfig().then((c) => setTier(c.tier)).catch(() => setTier("free"));
-  }, []);
 
   if (!pack) return <p className="py-10 text-center text-graphite">{t("check.unknown")}</p>;
   if (profile.journey === "refugee-first-steps") return <p className="py-10 text-center text-graphite">{t("letter.refugee")}</p>;
@@ -262,32 +260,33 @@ function CheckInner({ packId }: { packId: string }) {
     setErrors({});
     const entries = samplesFor(packId, set).filter((s) => slots.some((x) => x.id === s.slot));
     setBusy(Object.fromEntries(entries.map((e) => [e.slot, true])));
-    await Promise.all(
-      entries.map(async (e) => {
-        try {
-          const ex = await extractSample(e.fileName, pack.slots.find((s) => s.id === e.slot)!.docType);
-          setExtraction(packId, e.slot, ex);
-        } catch (err) {
-          setErrors((x) => ({ ...x, [e.slot]: (err as UploadError).message }));
-        } finally {
-          setBusy((b) => ({ ...b, [e.slot]: false }));
-        }
-      }),
-    );
+    // One after the other: the reader runs on this device and shows its progress.
+    for (const e of entries) {
+      try {
+        const ex = await extractSample(e.fileName, pack.slots.find((s) => s.id === e.slot)!.docType, (p) => setProgress((x) => ({ ...x, [e.slot]: p })));
+        setExtraction(packId, e.slot, ex);
+      } catch (err) {
+        setErrors((x) => ({ ...x, [e.slot]: err as UploadError }));
+      } finally {
+        setBusy((b) => ({ ...b, [e.slot]: false }));
+        setProgress((x) => ({ ...x, [e.slot]: undefined }));
+      }
+    }
     setStale(true);
   }
 
   async function upload(slot: DocumentSlot, file: File) {
     setBusy((b) => ({ ...b, [slot.id]: true }));
-    setErrors((x) => ({ ...x, [slot.id]: "" }));
+    setErrors((x) => ({ ...x, [slot.id]: undefined }));
     try {
-      const ex = await extractFile(file, slot.docType, !!profile.consentedToUploadsOn);
+      const ex = await extractFile(file, slot.docType, !!profile.consentedToUploadsOn, (p) => setProgress((x) => ({ ...x, [slot.id]: p })));
       setExtraction(packId, slot.id, ex);
       setStale(true);
     } catch (err) {
-      setErrors((x) => ({ ...x, [slot.id]: (err as UploadError).message ?? "We could not read this file." }));
+      setErrors((x) => ({ ...x, [slot.id]: err as UploadError }));
     } finally {
       setBusy((b) => ({ ...b, [slot.id]: false }));
+      setProgress((x) => ({ ...x, [slot.id]: undefined }));
     }
   }
 
@@ -319,13 +318,8 @@ function CheckInner({ packId }: { packId: string }) {
         </p>
       )}
 
-      {tier === "free" && (
-        <div role="note" className="flex items-center gap-3 rounded-[var(--radius-card)] border border-warn/25 bg-warn-bg px-4 py-3 font-semibold text-warn">
-          <FlaskConical size={20} aria-hidden /> {t("check.testmode")}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
+      <p className="text-[15px] text-graphite">{t("check.samples")}</p>
+      <div className="-mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => void loadSet("first")} className={buttonVariants({ variant: "secondary" })}>
           <Sparkles size={16} aria-hidden /> {t("check.useFirst")}
         </button>
@@ -344,7 +338,7 @@ function CheckInner({ packId }: { packId: string }) {
             <li key={slot.id} className={cn("flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-white", required ? "border-brume" : "border-dashed border-brume opacity-60")}>
               <div className="relative flex items-start gap-3 p-4">
                 <div className="relative shrink-0">
-                  {ex?.fileName ? (
+                  {ex?.fileName && sampleManifest.some((m) => m.fileName === ex.fileName) ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={`/samples/${ex.fileName}`} alt="" className="h-16 w-12 rounded border border-brume object-cover object-top" />
                   ) : (
@@ -358,9 +352,19 @@ function CheckInner({ packId }: { packId: string }) {
                   <p className="mt-0.5 truncate text-sm text-graphite">{ex?.fileName ?? (required ? slot.hint ?? t("check.missing") : t("check.optional"))}</p>
                   {worst && !stale && <StatusChip verdict={worst} className="mt-2" />}
                 </div>
-                {busy[slot.id] && <Loader2 size={20} className="absolute right-3 top-3 animate-spin text-encre" aria-label={t("check.reading")} />}
+                {busy[slot.id] && <Loader2 size={20} className="absolute right-3 top-3 animate-spin text-encre" aria-hidden />}
               </div>
-              {errors[slot.id] && <p className="mx-4 mb-3 rounded-lg bg-none-bg px-3 py-2 text-sm text-nuit">{errors[slot.id]}</p>}
+              {busy[slot.id] && (
+                <p className="mx-4 mb-3 text-sm font-semibold text-encre" aria-live="polite">
+                  {progressLabel(t, progress[slot.id])}
+                </p>
+              )}
+              {errors[slot.id] && (
+                <div className="mx-4 mb-3">
+                  <ReadErrorBox err={errors[slot.id]!} onRetry={() => pickFile(slot.id)} />
+                </div>
+              )}
+              {ex?.aiUnavailable && !busy[slot.id] && <p className="mx-4 mb-3 rounded-lg bg-warn-bg px-3 py-2 text-sm text-nuit">{t("read.aiMissing")}</p>}
               {required && (
                 <div className="mt-auto px-4 pb-4">
                   <input
@@ -368,7 +372,7 @@ function CheckInner({ packId }: { packId: string }) {
                       fileRefs.current[slot.id] = el;
                     }}
                     type="file"
-                    accept="image/*,application/pdf"
+                    accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
                     className="sr-only"
                     tabIndex={-1}
                     aria-hidden="true"
@@ -380,10 +384,9 @@ function CheckInner({ packId }: { packId: string }) {
                   />
                   <button
                     type="button"
-                    disabled={tier === "free"}
+                    disabled={busy[slot.id]}
                     onClick={() => pickFile(slot.id)}
                     className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "w-full")}
-                    title={tier === "free" ? t("check.testmode") : undefined}
                   >
                     <Upload size={14} aria-hidden /> {ex ? t("check.replace") : t("check.upload")}
                   </button>
@@ -393,6 +396,7 @@ function CheckInner({ packId }: { packId: string }) {
                 <ExtractionPreview
                   slot={slot}
                   ex={ex}
+                  verdict={stale ? undefined : worst}
                   onChange={(e) => {
                     setExtraction(packId, slot.id, e);
                     setStale(true);

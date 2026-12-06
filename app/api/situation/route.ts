@@ -22,8 +22,7 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return errorJson({ status: 400, code: "BAD_REQUEST", message: "The request was not understood." });
   const { text, steps, consented } = parsed.data;
-  if (process.env.AI_TIER !== "paid") return errorJson({ status: 403, code: "SAMPLES_ONLY", message: "The AI reader is off in test mode." });
-  if (!consented) return errorJson({ status: 403, code: "SAMPLES_ONLY", message: "Accept the consent screen first." });
+  if (!consented) return errorJson({ status: 403, code: "CONSENT_REQUIRED", message: "Accept the consent screen first." });
   try {
     const list = steps.map((s) => `${s.id}: ${s.title}`).join("\n");
     const out = await callStructured(SituationReading, [{ text: `Steps in this person's plan:\n${list}\n\nTheir words:\n"""${text}"""` }], SITUATION_SYSTEM);

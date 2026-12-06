@@ -31,10 +31,9 @@ describe("explain route outcomes", () => {
     expect(await requestExplanation("x", "en", async () => json(429, { error: { code: "RATE_LIMITED" } }))).toEqual({ kind: "error" });
     expect(await requestExplanation("x", "en", async () => { throw new Error("offline"); })).toEqual({ kind: "error" });
   });
-  it("demo mode on the free tier skips the call", () => {
-    expect(explainAvailable({ tier: "free", demo: true, aiConfigured: false })).toBe(false);
-    expect(explainAvailable({ tier: "free", demo: true, aiConfigured: true })).toBe(false);
-    expect(explainAvailable({ tier: "paid", demo: false, aiConfigured: true })).toBe(true);
+  it("skips the call when no AI is configured", () => {
+    expect(explainAvailable({ aiConfigured: false })).toBe(false);
+    expect(explainAvailable({ aiConfigured: true })).toBe(true);
   });
 });
 

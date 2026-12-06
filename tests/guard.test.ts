@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { _resetGuard, checkDaily, checkOrigin, checkRate, checkSize, checkTier, checkTileRate, PER_MINUTE } from "@/lib/guard";
+import { _resetGuard, checkDaily, checkOrigin, checkRate, checkSize, checkConsent, checkTileRate, PER_MINUTE } from "@/lib/guard";
 import { sampleManifest } from "@/lib/engine/cache";
 
 const h = (o: Record<string, string>) => new Headers(o);
@@ -40,10 +40,9 @@ describe("guard", () => {
   it("free tier accepts sample hashes only; paid needs consent", () => {
     const sample = sampleManifest[0].hash;
     const other = "a".repeat(64);
-    expect(checkTier(sample, { AI_TIER: "free" }, false)).toBeNull();
-    expect(checkTier(other, { AI_TIER: "free" }, true)?.code).toBe("SAMPLES_ONLY");
-    expect(checkTier(other, { AI_TIER: "paid" }, false)?.code).toBe("SAMPLES_ONLY");
-    expect(checkTier(other, { AI_TIER: "paid" }, true)).toBeNull();
+    expect(checkConsent(sample, false)).toBeNull();
+    expect(checkConsent(other, false)?.code).toBe("CONSENT_REQUIRED");
+    expect(checkConsent(other, true)).toBeNull();
   });
 });
 

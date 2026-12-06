@@ -6,6 +6,8 @@ import {
   Brain,
   ClipboardCheck,
   ExternalLink,
+  Globe,
+  Landmark,
   FileText,
   ListPlus,
   MapPin,
@@ -24,7 +26,8 @@ import { allSteps, glossary, journeys, packs } from "@/lib/content";
 import { getFact, toShown } from "@/lib/facts";
 import { retrieve, snippetsById, type RetrieveContext, type Snippet } from "@/lib/assistant/retrieve";
 import { ASSISTANT_LANGS, followUpsFor, redFlagQuestion } from "@/lib/assistant/answer";
-import { requestAiAnswer } from "@/lib/assistant/request";
+import { requestAiAnswer, requestGeneralAnswer } from "@/lib/assistant/request";
+import { classify, usesSearch } from "@/lib/assistant/classify";
 import { summarisePlan, type PlanSummary } from "@/lib/assistant/context";
 import { topicById } from "@/lib/assistant/topics";
 import { actionsFor, type ActionCard } from "@/lib/assistant/actions";
@@ -404,6 +407,65 @@ function AnswerView({ m, ctx, onAsk, onAi, onRetry, aiState }: {
       </div>
     );
   }
+  if (m.mode === "general") {
+    const official = m.label === "official";
+    return (
+      <div className="space-y-3">
+        {redacted}
+        {m.text ? (
+          <div className="rounded-xl border border-brume bg-white p-4">
+            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold", official ? "bg-ok-bg text-ok" : "bg-papier text-encre")}>
+              {official ? <Landmark size={14} aria-hidden /> : <Globe size={14} aria-hidden />} {t(official ? "ask.general.official" : "ask.general.general")}
+            </p>
+            <p className="mt-2 whitespace-pre-line text-[16px] text-nuit">{m.text}</p>
+            {!!m.removedFigures && <p className="mt-2 text-sm text-graphite">{t("ask.general.removed")}</p>}
+            <p className="mt-2 text-sm text-graphite">{t("ask.general.note")}</p>
+          </div>
+        ) : (
+          !m.aiNote &&
+          aiState === "needs-consent" && (
+            <div className="space-y-2">
+              <p className="text-[16px] text-nuit">{t("ask.general.needsConsent")}</p>
+              <button type="button" onClick={onAi} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                <Sparkles size={14} aria-hidden /> {t("ask.general.get")}
+              </button>
+            </div>
+          )
+        )}
+        {!!m.sources?.length && (
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wide text-none">{t("ask.general.sources")}</p>
+            <ul className="mt-2 grid gap-1.5">
+              {m.sources.map((s) => (
+                <li key={s.url}>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-encre hover:underline">
+                    {s.title || t("ask.general.source")} <ExternalLink size={13} aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {m.text && !m.sources?.length && <p className="text-sm text-graphite">{t("ask.general.noSources")}</p>}
+        {m.aiNote && (
+          <div className="space-y-2">
+            <p role="status" className="rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">
+              {t(`ask.general.note.${m.aiNote}`)}
+              {m.aiNote !== "off" && (
+                <button type="button" onClick={onRetry} className="ml-2 inline-flex items-center gap-1 font-semibold underline">
+                  <RotateCcw size={13} aria-hidden /> {t("ask.retry")}
+                </button>
+              )}
+            </p>
+            <a href="https://www.service-public.gouv.fr" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-encre hover:underline">
+              {t("ask.nothing.sp")} <ExternalLink size={14} aria-hidden />
+            </a>
+          </div>
+        )}
+        <FollowUps items={m.followUps} onAsk={onAsk} />
+      </div>
+    );
+  }
   if (m.mode === "nothing") {
     return (
       <div className="space-y-3">
@@ -610,6 +672,14 @@ export default function AskPage() {
       .map((x) => ({ role: x.role, text: x.text.slice(0, 600) }));
     setBusy(true);
     updateMessage(cid, mid, { aiNote: undefined });
+    if (m.mode === "general") {
+      const k = classify(m.question, m.snippetIds.length > 0);
+      const g = await requestGeneralAnswer({ question: m.question, language: lang, kind: k === "current" || k === "admin" ? k : "general", history });
+      setBusy(false);
+      if (g.kind === "ok") updateMessage(cid, mid, { text: g.answer, label: g.label, sources: g.sources, removedFigures: g.removedFigures });
+      else updateMessage(cid, mid, { aiNote: g.kind });
+      return;
+    }
     const out = await requestAiAnswer({
       question: m.question,
       situation: use
@@ -647,6 +717,13 @@ export default function AskPage() {
       return;
     }
     const snippets = retrieve(question, ctx);
+    // The code sorts the question; general and current ones go to the AI with live search.
+    const kind = classify(question, snippets.length > 0);
+    if (usesSearch(kind, snippets.length > 0) && (aiState === "on" || aiState === "needs-consent")) {
+      addMessage(cid, { id: mid, role: "assistant", text: "", at: now, question, mode: "general", redacted, snippetIds: snippets.map((s) => s.id), followUps: [] });
+      if (aiState === "on") await runAi(cid, mid);
+      return;
+    }
     if (!snippets.length) {
       addMessage(cid, { id: mid, role: "assistant", text: "", at: now, question, mode: "nothing", redacted, snippetIds: [], followUps: catQuestions.slice(0, 3) });
       return;
@@ -918,7 +995,7 @@ export default function AskPage() {
       {consentFor && active && (
         <ConsentSheet
           title="ask.consent.title"
-          items={["ask.consent.what", "ask.consent.plan", "ask.consent.who", "ask.consent.keep", "ask.consent.wrong"]}
+          items={["ask.consent.what", "ask.consent.plan", "ask.consent.who", "ask.consent.search", "ask.consent.keep", "ask.consent.wrong"]}
           yes="ask.consent.yes"
           no="ask.consent.no"
           onAccept={() => {

@@ -1,9 +1,10 @@
-/** Public, non-secret runtime flags for the UI. */
+import { aiConfigured } from "@/lib/ai/client";
+
+/** Public, non-secret runtime facts for the UI: which services are set up. Never a key or a value. */
 export async function GET() {
   return Response.json({
-    tier: process.env.AI_TIER === "paid" ? "paid" : "free",
-    demo: process.env.DEMO_MODE !== "false",
+    env: process.env.VERCEL_ENV ?? (process.env.NODE_ENV === "production" ? "production" : "development"),
+    aiConfigured: aiConfigured(),
     backups: !!process.env.DATABASE_URL && !!process.env.AWS_ENDPOINT_URL_S3,
-    aiConfigured: !!process.env.GEMINI_API_KEY && !!process.env.AI_MODEL,
   });
 }

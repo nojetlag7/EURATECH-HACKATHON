@@ -5,6 +5,28 @@
  */
 import type { LetterAnalysis, LetterResult } from "../contracts";
 import { scanRedFlags } from "../safety/redflags";
+import { tokens } from "../ocr/grounding";
+
+/** Share of a sentence's words that must be in the letter's text for the sentence to count as quoted from it. */
+export const SENTENCE_FOUND = 0.8;
+
+export function sentenceInText(sentence: string, text: string): boolean {
+  const want = tokens(sentence);
+  if (!want.length) return false;
+  const have = new Set(tokens(text));
+  let found = 0;
+  for (const w of want) if (have.has(w)) found++;
+  return found / want.length >= SENTENCE_FOUND;
+}
+
+/**
+ * The code checks the model's reading against the text read on the device:
+ * the letter's text is the OCR text, and a date stays only when the sentence it
+ * comes from is really in the letter.
+ */
+export function groundLetter(a: LetterAnalysis, text: string): LetterAnalysis {
+  return { ...a, extractedText: text, dates: a.dates.filter((d) => sentenceInText(d.sourceSentence, text)) };
+}
 
 export function earliestDeadline(a: LetterAnalysis): string | undefined {
   return a.dates.map((d) => d.date).sort()[0];

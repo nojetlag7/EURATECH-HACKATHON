@@ -80,7 +80,7 @@ describe("recovery playbooks", () => {
   });
   it("no amount or date typed into playbook copy", () => {
     const text = JSON.stringify(playbooks);
-    expect(text).not.toMatch(/€|\beuros?\b|\d+\s?(days?|jours?|weeks?|semaines?|months?|mois)\b/i);
+    expect(text).not.toMatch(/€|\beuros?\b|(?<!\d)\d+\s?(?:days?|jours?|weeks?|semaines?|months?|mois)\b/i);
   });
 });
 

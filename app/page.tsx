@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Cpu, Scale } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useHydrated, useT } from "@/store/hooks";
-import { Logo } from "@/components/Logo";
+import { Brand } from "@/components/Logo";
 import { CountryCompareCard } from "@/components/CountryCompareCard";
 import { Pictogram } from "@/components/Pictogram";
 import { Disclaimer } from "@/components/Disclaimer";
@@ -26,24 +26,27 @@ export default function Landing() {
       <a href="#main" className="skip-link">
         {t("skip")}
       </a>
-      <div className="guilloche relative overflow-hidden bg-nuit">
-        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-encre/30 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-52 -left-40 size-[480px] rounded-full bg-encre-clair/10 blur-3xl" />
-        <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-          <Logo dark />
+      <header className="bg-white shadow-[0_1px_0_var(--brume)]">
+        <div className="tricolore h-1" aria-hidden />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-4">
+          <Brand title={t("brand.title")} sub={t("brand.sub")} />
           <div className="flex items-center gap-2">
             {hydrated && hasProfile && (
-              <Link href="/app" className={buttonVariants({ variant: "outlineDark", size: "sm" })}>
+              <Link href="/app" className={buttonVariants({ variant: "secondary", size: "sm" })}>
                 {t("today.title")}
               </Link>
             )}
             {hydrated && hasProfile && (
-              <button type="button" onClick={() => setLanguage(lang === "en" ? "fr" : "en")} className={buttonVariants({ variant: "outlineDark", size: "sm" })}>
+              <button type="button" onClick={() => setLanguage(lang === "en" ? "fr" : "en")} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                 {lang === "en" ? "FR" : "EN"}
               </button>
             )}
           </div>
-        </header>
+        </div>
+      </header>
+      <div className="guilloche relative overflow-hidden bg-nuit">
+        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-encre/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-52 -left-40 size-[480px] rounded-full bg-encre-clair/10 blur-3xl" />
 
         <main id="main" className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pb-32 lg:pt-16">
           <div>

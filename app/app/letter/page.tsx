@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Upload, Loader2, OctagonAlert, CalendarClock, FileText, Copy, Check, Plus } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useT, useToday } from "@/store/hooks";
-import { readLetterFile, readLetterSample, fetchRuntimeConfig, type UploadError } from "@/lib/upload";
-import type { LetterResult } from "@/lib/contracts";
+import { readLetterFile, readLetterSample, type UploadError, type LetterOutcome } from "@/lib/upload";
+import { ReadErrorBox, progressLabel, type ProgressState } from "@/components/ReadingPanel";
 import { HandOffBlock } from "@/components/HandOffBlock";
 import { ConsentSheet } from "@/components/ConsentSheet";
 import { Pictogram } from "@/components/Pictogram";
@@ -26,18 +26,15 @@ export default function LetterPage() {
   const addLetterStep = useAppStore((s) => s.addLetterStep);
   const requestStep = useAppStore((s) => s.requestStep);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<LetterResult | null>(null);
+  const [error, setError] = useState<UploadError | null>(null);
+  const [outcome, setOutcome] = useState<LetterOutcome | null>(null);
+  const [progress, setProgress] = useState<ProgressState | undefined>();
   const [file, setFile] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [tier, setTier] = useState<"free" | "paid">("free");
   const [consent, setConsent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    fetchRuntimeConfig().then((c) => setTier(c.tier)).catch(() => setTier("free"));
-  }, []);
+  const result = outcome?.result ?? null;
 
   if (profile.journey === "refugee-first-steps")
     return (
@@ -47,34 +44,23 @@ export default function LetterPage() {
       </div>
     );
 
-  async function runSample(f: string) {
+  async function run(go: () => Promise<LetterOutcome>, sample: string | null) {
     setBusy(true);
-    setError("");
-    setResult(null);
+    setError(null);
+    setOutcome(null);
     setAdded(false);
-    setFile(f);
+    setFile(sample);
     try {
-      setResult(await readLetterSample(f, profile.explainLanguage));
+      setOutcome(await go());
     } catch (e) {
-      setError((e as UploadError).message ?? "We could not read this letter.");
+      setError(e as UploadError);
     } finally {
       setBusy(false);
+      setProgress(undefined);
     }
   }
-  async function runFile(f: File) {
-    setBusy(true);
-    setError("");
-    setResult(null);
-    setAdded(false);
-    setFile(null);
-    try {
-      setResult(await readLetterFile(f, profile.explainLanguage, !!profile.consentedToUploadsOn));
-    } catch (e) {
-      setError((e as UploadError).message ?? "We could not read this letter.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const runSample = (f: string) => run(() => readLetterSample(f, profile.explainLanguage, setProgress), f);
+  const runFile = (f: File) => run(() => readLetterFile(f, profile.explainLanguage, !!profile.consentedToUploadsOn, setProgress), null);
 
   function addToPlan() {
     if (!result) return;
@@ -117,10 +103,9 @@ export default function LetterPage() {
         ))}
         <button
           type="button"
-          disabled={tier === "free"}
+          disabled={busy}
           onClick={() => (profile.consentedToUploadsOn ? inputRef.current?.click() : setConsent(true))}
           className="flex items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-brume bg-white p-3 text-left font-semibold text-nuit disabled:opacity-50"
-          title={tier === "free" ? t("check.testmode") : undefined}
         >
           <span className="grid h-16 w-12 place-items-center rounded bg-papier">
             <Upload size={20} className="text-encre" aria-hidden />
@@ -130,7 +115,7 @@ export default function LetterPage() {
         <input
           ref={inputRef}
           type="file"
-          accept="image/*,application/pdf"
+          accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
@@ -141,16 +126,26 @@ export default function LetterPage() {
           }}
         />
       </div>
-      {tier === "free" && <p className="text-sm font-semibold text-warn">{t("check.testmode")}</p>}
+      <p className="text-sm text-graphite">{t("check.samples")}</p>
 
       {busy && (
         <div className="flex items-center gap-3 rounded-[var(--radius-card)] border border-brume bg-white p-6 text-graphite" aria-live="polite">
-          <Loader2 className="animate-spin text-encre" aria-hidden /> {t("check.reading")}
+          <Loader2 className="animate-spin text-encre" aria-hidden /> {progressLabel(t, progress)}
         </div>
       )}
-      {error && <p className="rounded-[var(--radius-card)] bg-none-bg p-4 text-nuit">{error}</p>}
+      {error && <ReadErrorBox err={error} onRetry={() => (file ? void runSample(file) : inputRef.current?.click())} />}
 
-      {result && a && (
+      {outcome?.aiUnavailable && !result?.stop && (
+        <div className="space-y-3 rounded-[var(--radius-card)] border border-warn/25 bg-warn-bg p-4 text-nuit">
+          <p className="font-semibold">{t("read.letterAiMissing")}</p>
+          <details className="rounded-lg border border-brume bg-white">
+            <summary className="cursor-pointer px-3 py-2 font-semibold text-encre">{t("read.text")}</summary>
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words border-t border-brume px-3 py-2 font-mono text-xs">{outcome.result.analysis.extractedText}</pre>
+          </details>
+        </div>
+      )}
+
+      {result && a && !(outcome?.aiUnavailable && !result.stop) && (
         <div className="space-y-5" aria-live="polite">
           {result.stop && (
             <div className="anim-rise space-y-3">
@@ -162,6 +157,7 @@ export default function LetterPage() {
             </div>
           )}
 
+          {(a.sender || a.summary) && (
           <article className="anim-rise overflow-hidden rounded-2xl border border-brume bg-white">
             <div className="grid gap-px bg-brume sm:grid-cols-2">
               <div className="bg-white p-5">
@@ -237,6 +233,7 @@ export default function LetterPage() {
               )}
             </div>
           </article>
+          )}
 
           {result.draftReply && (
             <section className="anim-rise grid gap-4 lg:grid-cols-2">

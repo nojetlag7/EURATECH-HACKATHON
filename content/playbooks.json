@@ -316,7 +316,7 @@
             "eq": true
           },
           "where": {
-            "label": "Cachet Pre-Flight Check",
+            "label": "Alouette Pre-Flight Check",
             "kind": "online"
           },
           "title": {
@@ -469,7 +469,7 @@
           "key": "read",
           "icon": "mail",
           "where": {
-            "label": "Cachet Letter Scanner",
+            "label": "Alouette Letter Scanner",
             "kind": "online"
           },
           "title": {

@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
-/* Cachet design tokens (Build Brief section 16). Pink is a highlighter fill only. */
+/* Alouette design tokens (Build Brief section 16). Pink is a highlighter fill only. */
 :root {
-  /* France theme: bleu, blanc, rouge. Cachet is not a government service and
+  /* France theme: bleu, blanc, rouge. Alouette is not a government service and
      never uses the official Marianne block or the "République française" mark. */
   --nuit: #0b1045;
-  --encre: #2236d1;
-  --encre-deep: #121f9e;
-  --papier: #f6f5f1;
-  --brume: #e4e6ef;
+  --encre: #1b1fa3;
+  --encre-deep: #11136f;
+  --papier: #f5f5f8;
+  --brume: #dfe1ea;
   --graphite: #2a2d45;
   --surligneur: #ff5fa8;
   --encre-clair: #aab6ff;
@@ -26,8 +26,8 @@
   --bad-bg: #ffe9e7;
   --none: #5b607a;
   --none-bg: #e4e6ef;
-  --radius-card: 16px;
-  --radius-btn: 12px;
+  --radius-card: 8px;
+  --radius-btn: 4px;
 }
 
 @theme inline {
@@ -55,7 +55,7 @@
   --color-none-bg: var(--none-bg);
   --radius-card: var(--radius-card);
   --radius-btn: var(--radius-btn);
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-public), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 }
 
