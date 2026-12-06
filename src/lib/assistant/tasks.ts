@@ -1,5 +1,5 @@
 /**
- * Tasks the person added to their plan from Ask Cachet AI. A task is built only from
+ * Tasks the person added to their plan from Ask Alouette AI. A task is built only from
  * a topic that has an official page and a task title: the title, the explanation and
  * the link come from content/topics.json, never from the AI. A task has no date,
  * because no official fact gives one. Pure and client-safe.
@@ -35,7 +35,7 @@ const ICONS: Record<TopicCat, PictogramName> = {
 };
 
 const READ = { en: "Read the official page", fr: "Lisez la page officielle" } as const;
-const ASK = { en: "Ask Cachet AI if a word is unclear", fr: "Demandez à Cachet AI si un mot n'est pas clair" } as const;
+const ASK = { en: "Ask Alouette AI if a word is unclear", fr: "Demandez à Alouette AI si un mot n'est pas clair" } as const;
 
 export function taskStep(added: AddedTask, journey: JourneyId, lang: Language, status: PlanStep["status"]): PlanStep | undefined {
   const t = topicById(added.topicId);

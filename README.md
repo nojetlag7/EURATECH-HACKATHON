@@ -153,6 +153,11 @@ tests/               Vitest
 
 Choices made where the brief left room. The simpler option was taken each time.
 
+- Product name is Alouette (was Cachet). User-facing strings, content and the brand config were renamed; code comments, test names, sample SVGs and the `cachet` localStorage key were left as they are, so existing devices keep their data. In French, Alouette takes "elle" and elides ("d'Alouette", "qu'Alouette").
+- Look and feel follows French public-service sites (service-public.gouv.fr, DossierFacile) without copying them: a brand block top left (emblem, name in capitals, motto) next to the service name, a white header with the main menu underneath (active item underlined), flat square-cornered buttons, a footer with a blue top rule and links separated by thin bars. The emblem is an original lark on a bleu-blanc-rouge perch. Alouette is not a government service, so it never uses Marianne, the "République française" block or the Marianne typeface; headings use Public Sans (open licence) and body text stays Atkinson Hyperlegible Next.
+- The motto under the name ("Pas à pas") is part of the logo and is not translated. The service name and its line next to the block are translated (`brand.title`, `brand.sub`).
+- The desktop side rail was replaced by a top menu holding all nine sections. Below 1024 px the five-item bottom bar stays; the tools are reached from Today and the Path toolbox, as before.
+
 - Production readiness pass (December 2026): the test mode is gone. `DEMO_MODE` and `AI_TIER` are no longer read, the hash cache is no longer used by the routes, and samples are read by the same OCR pipeline as a person's own file.
 - OCR runs in the browser (Tesseract 7, LSTM, `fra+eng`, best_int data) with every engine and language file served from this site (`public/ocr`, copied by `scripts/copy-ocr-assets.mjs`). A cloud OCR would send the image to a third party; the in-browser engine keeps the file on the device. `OcrEngine` is an interface, so a server engine can replace it.
 - A PDF page with 40 letters or more in its text layer is read from that layer (confidence 1); otherwise it is drawn at up to 2400 px and sent to OCR. A page under 50 % OCR confidence or with fewer than 12 letters counts as not read and is listed by number; it is never sent to the AI.

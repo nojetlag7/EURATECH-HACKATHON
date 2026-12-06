@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { CalendarCheck, Route, BookOpenText, UserRound, ScanSearch, Mail, MessageCircleQuestion, MapPinned, Handshake } from "lucide-react";
+import { CalendarCheck, Route, BookOpenText, UserRound, ScanSearch, Mail, MessageCircleQuestion, MapPinned, Handshake, Languages } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useHydrated, useMode, useT } from "@/store/hooks";
-import { Logo } from "./Logo";
+import { Brand } from "./Logo";
 import { Disclaimer } from "./Disclaimer";
 import { cn } from "@/lib/cn";
 import type { UiMode } from "@/lib/contracts";
@@ -30,7 +30,7 @@ function ModeSwitcher() {
   const setMode = useAppStore((s) => s.setMode);
   const t = useT();
   return (
-    <div role="radiogroup" aria-label={t("switch.mode")} className="flex rounded-full border border-brume bg-white p-0.5 text-[13px] font-semibold">
+    <div role="radiogroup" aria-label={t("switch.mode")} className="flex rounded-[var(--radius-btn)] border border-brume bg-white p-0.5 text-[13px] font-semibold">
       {(["guided", "standard", "expert"] as UiMode[]).map((m) => (
         <button
           key={m}
@@ -38,7 +38,7 @@ function ModeSwitcher() {
           role="radio"
           aria-checked={mode === m}
           onClick={() => setMode(m)}
-          className={cn("min-h-9 rounded-full px-3 transition-colors", mode === m ? "bg-nuit text-white" : "text-graphite hover:text-nuit")}
+          className={cn("min-h-9 rounded-[3px] px-3 transition-colors", mode === m ? "bg-encre text-white" : "text-nuit hover:bg-papier")}
         >
           {t(`mode.${m}`)}
         </button>
@@ -54,9 +54,10 @@ function LangSwitcher() {
     <button
       type="button"
       onClick={() => setLanguage(lang === "en" ? "fr" : "en")}
-      className="min-h-9 rounded-full border border-brume bg-white px-3 text-[13px] font-bold text-nuit hover:border-encre-clair"
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-btn)] px-2.5 text-[13px] font-bold text-encre hover:bg-papier"
       aria-label={lang === "en" ? "Passer en français" : "Switch to English"}
     >
+      <Languages size={16} aria-hidden />
       {lang === "en" ? "FR" : "EN"}
     </button>
   );
@@ -84,102 +85,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const banner = journeys[profile.journey]?.banner;
   const showExtra = profile.journey !== "refugee-first-steps";
+  const items = [
+    ...NAV.map((n) => ({ href: n.href, label: t(n.key), Icon: n.Icon, active: isActive(n.href) })),
+    ...(showExtra
+      ? EXTRA.map((n) => ({
+          href: n.href,
+          label: n.key === "nav.check" ? t("check.title") : n.key === "nav.letter" ? t("letter.title") : t(n.key),
+          Icon: n.Icon,
+          active: pathname.startsWith(n.match),
+        }))
+      : []),
+  ];
 
   return (
-    <div className="min-h-dvh bg-papier lg:pl-64">
+    <div className="flex min-h-dvh flex-col bg-papier">
       <a href="#main" className="skip-link">
         {t("skip")}
       </a>
-      {/* Side rail (desktop) */}
-      <aside className="guilloche fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-nuit px-4 py-6 lg:flex">
-        <div className="tricolore-v absolute inset-y-0 right-0 w-1" aria-hidden />
-        <Link href="/" className="px-2">
-          <Logo dark />
-        </Link>
-        <nav aria-label="Main" className="mt-10 flex flex-col gap-1">
-          {NAV.map(({ href, key, Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={isActive(href) ? "page" : undefined}
-              className={cn(
-                "group flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold transition-all",
-                isActive(href) ? "bg-white text-nuit shadow-[0_4px_0_rgba(255,255,255,.18)]" : "text-white/75 hover:translate-x-1 hover:bg-white/10 hover:text-white",
-              )}
-            >
-              <Icon size={20} className={cn("transition-transform group-hover:scale-110", isActive(href) && "text-encre")} aria-hidden />
-              {t(key)}
-            </Link>
-          ))}
-          {showExtra && (
-            <>
-              <div className="mx-3 my-3 h-px bg-white/10" />
-              {EXTRA.map(({ href, key, Icon, match }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={pathname.startsWith(match) ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold transition-colors",
-                    pathname.startsWith(match) ? "bg-white text-nuit" : "text-white/75 hover:bg-white/10 hover:text-white",
-                  )}
-                >
-                  <Icon size={20} aria-hidden />
-                  {key === "nav.check" ? t("check.title") : key === "nav.letter" ? t("letter.title") : t(key)}
-                </Link>
-              ))}
-            </>
-          )}
-        </nav>
-        <p className="mt-auto px-3 text-xs leading-relaxed text-white/50">{t("landing.principle")}</p>
-      </aside>
 
-      {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-brume bg-papier/85 backdrop-blur">
-        <div className="tricolore h-[3px] lg:hidden" aria-hidden />
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
-          <Link href="/app" className="lg:hidden">
-            <Logo />
+      {/* Header: brand block and service name, then tools, then the main menu (desktop) */}
+      <header className="bg-white shadow-[0_1px_0_var(--brume)]">
+        <div className="tricolore h-1" aria-hidden />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8 sm:py-4">
+          <Link href="/app" className="rounded-[var(--radius-btn)]">
+            <Brand title={t("brand.title")} sub={t("brand.sub")} />
           </Link>
-          <div className="hidden lg:block" />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <div className="hidden sm:block">
               <ModeSwitcher />
             </div>
             <LangSwitcher />
           </div>
         </div>
-        <div className="flex justify-center pb-2 sm:hidden">
+        <div className="flex justify-center border-t border-brume py-2 sm:hidden">
           <ModeSwitcher />
         </div>
+        <nav aria-label="Main" className="hidden border-t border-brume lg:block">
+          <ul className="no-scrollbar mx-auto flex max-w-6xl overflow-x-auto px-4 sm:px-5">
+            {items.map(({ href, label, Icon, active }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-14 items-center gap-2 whitespace-nowrap px-3 text-[15px] font-semibold transition-colors",
+                    "after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:transition-colors",
+                    active ? "text-encre after:bg-encre" : "text-nuit after:bg-transparent hover:bg-papier",
+                  )}
+                >
+                  <Icon size={18} aria-hidden />
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </header>
 
       {banner && (
         <div role="note" className="border-b border-warn/20 bg-warn-bg">
-          <p className="mx-auto max-w-5xl px-4 py-3 font-semibold text-warn sm:px-8">{t("localonly")}</p>
+          <p className="mx-auto max-w-6xl px-4 py-3 font-semibold text-warn sm:px-8">{t("localonly")}</p>
         </div>
       )}
 
-      <main id="main" className="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-8 lg:pb-16">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-6 sm:px-8 lg:pb-16 lg:pt-8">
         {children}
       </main>
       <div className="pb-20 lg:pb-0">
         <Disclaimer />
       </div>
 
-      {/* Bottom nav (mobile) */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-brume bg-white/95 backdrop-blur lg:hidden">
+      {/* Bottom nav (mobile and tablet) */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-brume bg-white lg:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {NAV.map(({ href, key, Icon }) => (
             <li key={href}>
               <Link
                 href={href}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold", isActive(href) ? "text-encre" : "text-none")}
+                className={cn(
+                  "relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold",
+                  "before:absolute before:inset-x-4 before:top-0 before:h-[3px]",
+                  isActive(href) ? "text-encre before:bg-encre" : "text-none",
+                )}
               >
-                <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-all", isActive(href) && "-translate-y-0.5 bg-encre text-white shadow-[0_3px_0_var(--encre-deep)]")}>
-                  <Icon size={20} aria-hidden />
-                </span>
+                <Icon size={22} aria-hidden />
                 {key === "nav.ask" ? t("nav.ask.short") : t(key)}
               </Link>
             </li>

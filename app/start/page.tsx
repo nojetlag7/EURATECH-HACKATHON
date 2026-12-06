@@ -263,7 +263,7 @@ export default function StartPage() {
         <div className="tricolore h-1" aria-hidden />
         <header className="mx-auto flex w-full max-w-2xl items-center gap-4 px-5 pt-5">
           <Link href="/" aria-label="Home" className="shrink-0">
-            <Logo />
+            <Logo compact />
           </Link>
           <div
             className="h-4 flex-1 overflow-hidden rounded-full bg-brume"

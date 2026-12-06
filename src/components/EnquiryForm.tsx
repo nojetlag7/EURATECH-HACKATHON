@@ -88,7 +88,7 @@ export function EnquiryForm() {
       <div role="status" className="rounded-[var(--radius-card)] border-2 border-ok bg-ok-bg p-5 text-nuit">
         <p className="font-display text-xl font-bold">Enquiry sent.</p>
         <p className="mt-1">
-          Reference <code>{phase.ref}</code>. There is no automatic reply: the person who runs Cachet reads enquiries and answers by email.
+          Reference <code>{phase.ref}</code>. There is no automatic reply: the person who runs Alouette reads enquiries and answers by email.
         </p>
       </div>
     );
@@ -174,7 +174,7 @@ export function EnquiryForm() {
           className="mt-1 size-5 accent-[var(--color-encre)]"
         />
         <span className="text-graphite">
-          I agree that Cachet keeps these details for up to 12 months to answer this enquiry. They are locked in this browser before sending, so the site&apos;s server stores them but cannot read them.
+          I agree that Alouette keeps these details for up to 12 months to answer this enquiry. They are locked in this browser before sending, so the site&apos;s server stores them but cannot read them.
           {err("consent")}
         </span>
       </label>
