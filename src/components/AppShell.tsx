@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { CalendarCheck, Route, BookOpenText, UserRound, ScanSearch, Mail, MessageCircleQuestion, MapPinned, Handshake, Languages } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useHydrated, useMode, useT } from "@/store/hooks";
-import { Brand } from "./Logo";
+import { Brand, LogoMark } from "./Logo";
 import { Disclaimer } from "./Disclaimer";
 import { cn } from "@/lib/cn";
 import type { UiMode } from "@/lib/contracts";
@@ -154,6 +154,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="pb-20 lg:pb-0">
         <Disclaimer />
       </div>
+
+      {/* Floating Alouette: opens Ask Alouette AI from any page */}
+      {!pathname.startsWith("/app/ask") && (
+        <Link
+          href="/app/ask"
+          aria-label={t("nav.ask")}
+          className="group fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full border border-brume bg-white py-2 pl-2 pr-2 shadow-[0_8px_24px_rgba(11,16,69,.18)] transition-all hover:border-encre hover:pr-4 sm:right-6 lg:bottom-6"
+        >
+          <span className="grid size-12 place-items-center rounded-full bg-papier">
+            <LogoMark size={30} />
+          </span>
+          <span className="hidden whitespace-nowrap pr-1 text-sm font-bold text-encre group-hover:inline sm:inline">{t("nav.ask")}</span>
+        </Link>
+      )}
 
       {/* Bottom nav (mobile and tablet) */}
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-brume bg-white lg:hidden">
