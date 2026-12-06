@@ -130,6 +130,7 @@ export default function StartPage() {
   const [query, setQuery] = useState("");
   const [revealed, setRevealed] = useState<Profile | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
   const t = (k: I18nKey, v?: Record<string, string | number>) => translate(draft.language, k, v);
 
   // Autosave on this device.
@@ -229,6 +230,23 @@ export default function StartPage() {
     setRevealed(p);
   }
 
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  useEffect(() => {
+    const node = columnRef.current;
+    if (!node || revealed) return;
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement;
+      const isOption = el.getAttribute("role") === "radio" || el.getAttribute("role") === "option";
+      if (e.key === "Enter" && canNext && (isOption || (el.tagName !== "BUTTON" && el.tagName !== "A"))) {
+        e.preventDefault();
+        nextRef.current();
+      }
+    }
+    node.addEventListener("keydown", onKey);
+    return () => node.removeEventListener("keydown", onKey);
+  }, [revealed, canNext]);
+
   if (revealed) return <Reveal profile={revealed} today={today} t={t} onGo={() => router.push(revealed.uiMode === "guided" ? "/app/path" : "/app")} />;
 
   const total = 6;
@@ -239,17 +257,7 @@ export default function StartPage() {
       <a href="#q" className="skip-link">
         {t("skip")}
       </a>
-      <div
-        className="relative flex min-h-dvh flex-col"
-        onKeyDown={(e) => {
-          const el = e.target as HTMLElement;
-          const isOption = el.getAttribute("role") === "radio" || el.getAttribute("role") === "option";
-          if (e.key === "Enter" && canNext && (isOption || (el.tagName !== "BUTTON" && el.tagName !== "A"))) {
-            e.preventDefault();
-            next();
-          }
-        }}
-      >
+      <div ref={columnRef} className="relative flex min-h-dvh flex-col">
         <div className="tricolore h-1" aria-hidden />
         <header className="mx-auto flex w-full max-w-2xl items-center gap-4 px-5 pt-5">
           <Link href="/" aria-label="Home" className="shrink-0">
@@ -337,7 +345,6 @@ export default function StartPage() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("onb.q3.search")}
                   className="h-14 w-full rounded-[var(--radius-card)] border-2 border-brume bg-white pl-12 pr-4 text-lg text-nuit shadow-[0_4px_0_var(--brume)] outline-none transition-colors placeholder:text-none focus:border-encre"
-                  autoFocus
                 />
               </label>
               {draft.nationality && (
@@ -554,7 +561,7 @@ function Reveal({ profile, today, t, onGo }: { profile: Profile; today: string; 
         <p className="anim-rise delay-4 mt-2 text-lg text-encre-clair">
           {next?.dueDate ? t("reveal.next", { date: formatDate(next.dueDate, profile.language === "fr" ? "fr-FR" : "en-GB") }) : t("reveal.nodeadline")}
         </p>
-        <button type="button" onClick={onGo} className={cn(buttonVariants({ variant: "rouge", size: "lg" }), "anim-rise delay-5 mt-8 min-w-56 font-display uppercase tracking-wide")} autoFocus>
+        <button type="button" onClick={onGo} className={cn(buttonVariants({ variant: "rouge", size: "lg" }), "anim-rise delay-5 mt-8 min-w-56 font-display uppercase tracking-wide")}>
           {t("reveal.go")}
           <ArrowRight size={18} aria-hidden />
         </button>

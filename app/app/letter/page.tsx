@@ -104,7 +104,7 @@ export default function LetterPage() {
           <button
             key={s.file}
             type="button"
-            onClick={() => runSample(s.file)}
+            onClick={() => void runSample(s.file)}
             className={cn(
               "flex items-center gap-3 rounded-[var(--radius-card)] border-2 bg-white p-3 text-left transition hover:-translate-y-0.5",
               file === s.file ? "border-encre" : "border-brume hover:border-encre-clair",
@@ -136,7 +136,7 @@ export default function LetterPage() {
           aria-hidden="true"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) runFile(f);
+            if (f) void runFile(f);
             e.target.value = "";
           }}
         />
@@ -246,7 +246,7 @@ export default function LetterPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(result.draftReply!.fr);
+                      void navigator.clipboard.writeText(result.draftReply!.fr).catch(() => undefined);
                       setCopied(true);
                     }}
                     className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -279,7 +279,7 @@ export default function LetterPage() {
           onClose={() => setConsent(false)}
           onSamples={() => {
             setConsent(false);
-            runSample(SAMPLES[0].file);
+            void runSample(SAMPLES[0].file);
           }}
           onAccept={() => {
             patch({ consentedToUploadsOn: today });

@@ -76,20 +76,22 @@ export default function MapPage() {
     if (!("geolocation" in navigator)) return setGeoNote(t("map.locate.none"));
     setGeoNote(t("map.locate.asking"));
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        setGeoNote("");
-        setState({ phase: "loading" });
-        try {
-          const lat = Math.round(pos.coords.latitude * 1000) / 1000;
-          const lon = Math.round(pos.coords.longitude * 1000) / 1000;
-          const { results } = await getJson<{ results: Geo[] }>(`/api/places/geocode?${new URLSearchParams({ lat: String(lat), lon: String(lon) })}`);
-          if (!results[0]) return setState({ phase: "error", message: t("map.notfound") });
-          // Keep the rounded position for distances, and the town for the search box.
-          setQ(results[0].city);
-          load({ ...results[0], lat, lon, label: results[0].city }, cats);
-        } catch (e) {
-          setState({ phase: "error", message: (e as Error).message });
-        }
+      (pos) => {
+        void (async () => {
+          setGeoNote("");
+          setState({ phase: "loading" });
+          try {
+            const lat = Math.round(pos.coords.latitude * 1000) / 1000;
+            const lon = Math.round(pos.coords.longitude * 1000) / 1000;
+            const { results } = await getJson<{ results: Geo[] }>(`/api/places/geocode?${new URLSearchParams({ lat: String(lat), lon: String(lon) })}`);
+            if (!results[0]) return setState({ phase: "error", message: t("map.notfound") });
+            // Keep the rounded position for distances, and the town for the search box.
+            setQ(results[0].city);
+            await load({ ...results[0], lat, lon, label: results[0].city }, cats);
+          } catch (e) {
+            setState({ phase: "error", message: (e as Error).message });
+          }
+        })();
       },
       () => setGeoNote(t("map.locate.denied")),
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 },
@@ -99,7 +101,7 @@ export default function MapPage() {
   const toggle = (c: PlaceCat) => {
     const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
     setCats(next);
-    if (where) load(where, next);
+    if (where) void load(where, next);
   };
 
   const places = useMemo(() => (state.phase === "done" ? state.places : []), [state]);
@@ -120,7 +122,7 @@ export default function MapPage() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          search();
+          void search();
         }}
         className="space-y-3"
       >
@@ -158,7 +160,7 @@ export default function MapPage() {
             <ul className="mt-2 flex flex-wrap gap-2">
               {choices.map((c) => (
                 <li key={c.citycode + c.postcode}>
-                  <button type="button" onClick={() => load(c, cats)} className="min-h-11 rounded-full border border-brume bg-white px-4 font-semibold text-nuit hover:border-encre">
+                  <button type="button" onClick={() => void load(c, cats)} className="min-h-11 rounded-full border border-brume bg-white px-4 font-semibold text-nuit hover:border-encre">
                     {c.label}
                   </button>
                 </li>

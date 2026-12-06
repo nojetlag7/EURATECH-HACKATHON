@@ -278,7 +278,11 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "cachet",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => {
+        // Node without a storage file exposes localStorage as undefined and does not throw.
+        if (typeof localStorage === "undefined" || typeof localStorage.setItem !== "function") throw new Error("localStorage is not available");
+        return localStorage;
+      }),
       partialize: (s) => pick(s),
       version: 1,
     },

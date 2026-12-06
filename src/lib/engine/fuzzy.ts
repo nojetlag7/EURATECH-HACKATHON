@@ -12,7 +12,7 @@ export function normaliseName(s: string): string {
     .replace(/[^A-Z0-9 ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .join(" ");
 }
 

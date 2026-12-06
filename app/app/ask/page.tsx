@@ -738,7 +738,7 @@ export default function AskPage() {
                     <ul className="mt-2 flex flex-wrap gap-2">
                       {suggested.map((s) => (
                         <li key={s}>
-                          <button type="button" onClick={() => ask(s)} className="min-h-11 rounded-full border-2 border-encre/30 bg-white px-4 text-left font-semibold text-nuit hover:border-encre">
+                          <button type="button" onClick={() => void ask(s)} className="min-h-11 rounded-full border-2 border-encre/30 bg-white px-4 text-left font-semibold text-nuit hover:border-encre">
                             {s}
                           </button>
                         </li>
@@ -752,7 +752,7 @@ export default function AskPage() {
                     <ul className="mt-2 flex flex-wrap gap-2">
                       {starters.map((s) => (
                         <li key={s}>
-                          <button type="button" onClick={() => ask(s)} className="min-h-11 rounded-full bg-papier px-4 text-left font-semibold text-nuit hover:bg-brume">
+                          <button type="button" onClick={() => void ask(s)} className="min-h-11 rounded-full bg-papier px-4 text-left font-semibold text-nuit hover:bg-brume">
                             {s}
                           </button>
                         </li>
@@ -767,7 +767,7 @@ export default function AskPage() {
                       <li key={c}>
                         <button
                           type="button"
-                          onClick={() => ask(catQuestions[i])}
+                          onClick={() => void ask(catQuestions[i])}
                           className={cn(
                             "flex h-full min-h-14 w-full flex-col items-start rounded-xl border-2 px-3 py-2 text-left hover:border-encre",
                             c === "emergency" ? "border-bad/40 bg-bad-bg" : "border-brume bg-white",
@@ -798,8 +798,8 @@ export default function AskPage() {
                         ctx={ctx}
                         onAsk={ask}
                         aiState={aiState}
-                        onAi={() => (consentOn ? runAi(active.id, m.id) : setConsentFor(m.id))}
-                        onRetry={() => runAi(active.id, m.id)}
+                        onAi={() => (consentOn ? void runAi(active.id, m.id) : setConsentFor(m.id))}
+                        onRetry={() => void runAi(active.id, m.id)}
                       />
                     </div>
                   </div>
@@ -817,7 +817,7 @@ export default function AskPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              ask(q);
+              void ask(q);
             }}
             className="sticky bottom-20 rounded-2xl border-2 border-brume bg-white p-2 shadow-sm focus-within:border-encre lg:bottom-4"
           >
@@ -831,7 +831,7 @@ export default function AskPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  ask(q);
+                  void ask(q);
                 }
               }}
               rows={2}
@@ -925,7 +925,7 @@ export default function AskPage() {
             setAssistantConsent(true);
             const mid = consentFor;
             setConsentFor(null);
-            runAi(active.id, mid);
+            void runAi(active.id, mid);
           }}
           onSamples={() => setConsentFor(null)}
           onClose={() => setConsentFor(null)}

@@ -109,7 +109,7 @@ export function PartnerDashboard() {
       </form>
     );
 
-  const months = [...new Set(data.referrals.map((r) => r.month))].sort().reverse();
+  const months = [...new Set(data.referrals.map((r) => r.month))].sort((a, b) => b.localeCompare(a));
   const ids = [...new Set(data.referrals.map((r) => r.listingId))];
 
   return (

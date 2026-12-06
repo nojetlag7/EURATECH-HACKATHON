@@ -138,7 +138,7 @@ export function ReportProblemSheet({ onClose, presetStepId }: { onClose: () => v
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) understand(text);
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void understand(text);
               }}
               rows={4}
               maxLength={1200}
@@ -158,7 +158,7 @@ export function ReportProblemSheet({ onClose, presetStepId }: { onClose: () => v
               ))}
             </div>
             <p className="mt-4 text-[13px] text-graphite">{t("report.private")}</p>
-            <button type="button" disabled={busy || text.trim().length < 3} onClick={() => understand(text)} className={cn(buttonVariants({ size: "lg" }), "mt-4 w-full")}>
+            <button type="button" disabled={busy || text.trim().length < 3} onClick={() => void understand(text)} className={cn(buttonVariants({ size: "lg" }), "mt-4 w-full")}>
               <Sparkles size={18} aria-hidden /> {busy ? t("report.reading") : t("report.read")}
             </button>
           </>

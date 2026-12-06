@@ -326,10 +326,10 @@ function CheckInner({ packId }: { packId: string }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => loadSet("first")} className={buttonVariants({ variant: "secondary" })}>
+        <button type="button" onClick={() => void loadSet("first")} className={buttonVariants({ variant: "secondary" })}>
           <Sparkles size={16} aria-hidden /> {t("check.useFirst")}
         </button>
-        <button type="button" onClick={() => loadSet("fixed")} className={buttonVariants({ variant: "secondary" })}>
+        <button type="button" onClick={() => void loadSet("fixed")} className={buttonVariants({ variant: "secondary" })}>
           <RefreshCw size={16} aria-hidden /> {t("check.useFixed")}
         </button>
       </div>
@@ -374,7 +374,7 @@ function CheckInner({ packId }: { packId: string }) {
                     aria-hidden="true"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) upload(slot, f);
+                      if (f) void upload(slot, f);
                       e.target.value = "";
                     }}
                   />
@@ -428,7 +428,7 @@ function CheckInner({ packId }: { packId: string }) {
           onClose={() => setConsentFor(null)}
           onSamples={() => {
             setConsentFor(null);
-            loadSet("first");
+            void loadSet("first");
           }}
           onAccept={() => {
             patch({ consentedToUploadsOn: today });

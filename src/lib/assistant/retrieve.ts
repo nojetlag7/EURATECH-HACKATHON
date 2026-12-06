@@ -104,8 +104,15 @@ function scoreStep(s: Step, words: string[], termIds: string[]): number {
 
 const TRANSLATION_WORDS = ["translation", "translate", "traduction", "traduire", "traducteur", "birth", "naissance", "certificate"];
 
+/** Drop trailing full stops. One pass, no quantified pattern. */
+function stripTrailingDots(s: string): string {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 46) end--;
+  return s.slice(0, end);
+}
+
 /** "a; b" without doubled full stops. */
-const joinList = (xs: string[]) => xs.map((x) => x.trim().replace(/\.+$/, "")).filter(Boolean).join("; ") || "none listed";
+const joinList = (xs: string[]) => xs.map((x) => stripTrailingDots(x.trim())).filter(Boolean).join("; ") || "none listed";
 
 export function retrieve(question: string, ctx: RetrieveContext = {}): Snippet[] {
   const q = question.slice(0, 600);

@@ -88,7 +88,7 @@ export function PathInThreeLines() {
 
   useEffect(() => {
     let live = true;
-    (async () => {
+    void (async () => {
       const cfg = redFlag ? null : await fetchRuntimeConfig().catch(() => null);
       const res = await rewordLines(top, { language, redFlag, aiAvailable: !redFlag && explainAvailable(cfg), knownFactIds: facts.map((f) => f.id) });
       if (live) setOutcome(res);
