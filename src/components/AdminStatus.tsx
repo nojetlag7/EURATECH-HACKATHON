@@ -110,7 +110,7 @@ export function AdminStatus() {
         <h2 className="mb-2 font-display text-lg font-bold">Live checks</h2>
         <ul className="overflow-hidden rounded-[var(--radius-card)] border border-brume bg-white">
           {Object.entries(data.services).map(([k, s]) => (
-            <Row key={k} ok={s.ok} optional={k !== "ai"} title={k} state={s.ok ? "working" : "not working"}>
+            <Row key={k} ok={s.ok} optional={k !== "ai" && k !== "aiModel"} title={k} state={s.ok ? "working" : "not working"}>
               <p className="font-mono text-xs">{s.detail}</p>
             </Row>
           ))}

@@ -7,7 +7,7 @@ Run through this before each production deploy. Every line can be checked by a p
 | Setting | Needed | Check |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | yes | Present. Server only: never prefixed `NEXT_PUBLIC_`. |
-| `AI_MODEL` | yes | A Gemini model id the key can call. |
+| `AI_MODEL` | yes | `gemini-3.5-flash-lite` (tested 2026-12-06: answers in about 1 s plain, 5 s structured). On the test key, `gemini-3.8-flash` gave HTTP 503 and `gemini-3.6-flash` timed out. |
 | `HEALTH_TOKEN` | yes, for the status page | 24 characters or more, random. |
 | `DAILY_REQUEST_CAP` | recommended | A number, for example 300. |
 | `DATABASE_URL`, `COUNTER_SALT` | optional | Shared rate counters. Salt is 16 characters or more. |

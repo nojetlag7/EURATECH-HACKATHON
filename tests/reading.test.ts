@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { checkFile, sniff, MAX_FILE_BYTES } from "@/lib/ocr/filetype";
 import { judgeReading, textForAi, pageReadable, type PageText } from "@/lib/ocr/quality";
-import { valueInText, ungroundedFields, dateForms } from "@/lib/ocr/grounding";
+import { valueInText, ungroundedFields, dateForms, plainValue } from "@/lib/ocr/grounding";
+import { thinks } from "@/lib/ai/models";
 import { groundLetter, sentenceInText } from "@/lib/letter/analyze";
 import type { LetterAnalysis } from "@/lib/contracts";
 
@@ -72,6 +73,10 @@ describe("grounding: the AI's values must be in the text", () => {
     expect(valueInText("expiry_date", "2032-01-01", text)).toBe(false);
     expect(dateForms("2026-09-05").some((f) => f.join(" ") === "5 septembre 2026")).toBe(true);
   });
+  it("reads HTML entities in AI values as letters", () => {
+    expect(plainValue("Universit&eacute; Fictive de Lille")).toBe("Université Fictive de Lille");
+    expect(valueInText("institution", plainValue("Universit&eacute; de Lille"), "Université de Lille")).toBe(true);
+  });
   it("lists the fields that are not in the text", () => {
     expect(
       ungroundedFields({ surname: { value: "DUPONT" }, nationality: { value: "Canadian" }, signature_present: { value: "yes" }, empty: { value: null } }, text),
@@ -102,5 +107,13 @@ describe("letters: dates stay only when their sentence is in the letter", () => 
   it("matches sentences on words, not punctuation or accents", () => {
     expect(sentenceInText("vous présenter à l'OFII", text)).toBe(true);
     expect(sentenceInText("", text)).toBe(false);
+  });
+});
+
+describe("AI thinking level", () => {
+  it("is set only for Gemini 3 and later", () => {
+    expect(thinks("gemini-3.5-flash-lite")).toBe(true);
+    expect(thinks("gemini-2.5-flash")).toBe(false);
+    expect(thinks("other-model")).toBe(false);
   });
 });

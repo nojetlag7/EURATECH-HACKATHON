@@ -4,7 +4,7 @@ import { db, dbConfigured } from "@/lib/server/db";
 import { storage, storageConfigured } from "@/lib/server/storage";
 import { tokenOk } from "@/lib/server/token";
 import { configStatus, configReady } from "@/lib/server/config-status";
-import { aiConfigured, callStructured, AiError } from "@/lib/ai/client";
+import { aiConfigured, callStructured, checkModel, checkGenerate, AiError } from "@/lib/ai/client";
 
 type Service = { ok: boolean; detail: string };
 
@@ -64,6 +64,14 @@ export async function GET(req: Request) {
   if (new URL(req.url).searchParams.get("probe") === "ai") {
     if (!aiConfigured()) services.ai = { ok: false, detail: "GEMINI_API_KEY or AI_MODEL not set" };
     else {
+      const m = await checkModel();
+      services.aiModel = m.ok
+        ? { ok: true, detail: `key accepted, ${process.env.AI_MODEL} found (${m.ms} ms)` }
+        : { ok: false, detail: m.timedOut ? `no answer from the AI service in ${m.ms} ms: check the server's network` : `HTTP ${m.httpStatus ?? "none"}${m.httpStatus && HINT[m.httpStatus] ? `. Likely cause: ${HINT[m.httpStatus]}` : ""}` };
+      const g = await checkGenerate();
+      services.aiPlain = g.ok
+        ? { ok: true, detail: `plain answer in ${g.ms} ms` }
+        : { ok: false, detail: g.timedOut ? `no plain answer in ${g.ms} ms` : `HTTP ${g.httpStatus ?? "none"} finish=${g.finish ?? "none"} after ${g.ms} ms` };
       const started = Date.now();
       try {
         const r = await callStructured(z.object({ ok: z.boolean() }), [{ text: "Return {\"ok\": true}." }], "Return JSON only.", { timeoutMs: 20_000, maxOutputTokens: 256 });

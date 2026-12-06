@@ -96,3 +96,18 @@ export function ungroundedFields(fields: Record<string, { value: string | null }
     .filter(([name, f]) => !valueInText(name, f.value, text))
     .map(([name]) => name);
 }
+
+const ENTITIES: [string, string][] = [
+  ["&amp;", "&"], ["&apos;", "'"], ["&#39;", "'"], ["&quot;", '"'], ["&nbsp;", " "], ["&lt;", "<"], ["&gt;", ">"],
+  ["&eacute;", "é"], ["&egrave;", "è"], ["&ecirc;", "ê"], ["&euml;", "ë"], ["&agrave;", "à"], ["&acirc;", "â"],
+  ["&ccedil;", "ç"], ["&icirc;", "î"], ["&iuml;", "ï"], ["&ocirc;", "ô"], ["&ugrave;", "ù"], ["&ucirc;", "û"],
+  ["&Eacute;", "É"], ["&Egrave;", "È"], ["&Agrave;", "À"], ["&Ccedil;", "Ç"],
+];
+
+/** Models sometimes answer with HTML entities ("Universit&eacute;"). Turn them back into letters. */
+export function plainValue(v: string | null): string | null {
+  if (v === null || !v.includes("&")) return v;
+  let out = v;
+  for (const [e, ch] of ENTITIES) out = out.split(e).join(ch);
+  return out;
+}

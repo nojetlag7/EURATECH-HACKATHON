@@ -6,8 +6,9 @@
  * that the UI turns into a fallback. Logs token counts and timing only, never content.
  */
 import "server-only";
-import { GoogleGenAI, FinishReason, type Part } from "@google/genai";
+import { GoogleGenAI, FinishReason, ThinkingLevel, type Part } from "@google/genai";
 import { z } from "zod";
+import { thinks } from "./models";
 
 export class AiError extends Error {
   constructor(
@@ -55,6 +56,38 @@ function statusOf(e: unknown): number | undefined {
   return typeof s === "number" ? s : undefined;
 }
 
+/**
+ * Admin check: asks the AI service for the configured model's details. Quick,
+ * no prompt, no content. Answers whether the key is accepted and the model exists.
+ */
+export async function checkModel(timeoutMs = 10_000): Promise<{ ok: boolean; httpStatus?: number; ms: number; timedOut?: boolean }> {
+  const started = Date.now();
+  try {
+    await getClient().models.get({ model: process.env.AI_MODEL as string, config: { abortSignal: AbortSignal.timeout(timeoutMs) } });
+    return { ok: true, ms: Date.now() - started };
+  } catch (e) {
+    const ms = Date.now() - started;
+    return { ok: false, httpStatus: statusOf(e), ms, timedOut: (e as Error)?.name === "TimeoutError" || (e as Error)?.name === "AbortError" };
+  }
+}
+
+/** Admin check: a plain one-word answer, no schema. Separates "the model answers" from "structured answers fail". */
+export async function checkGenerate(timeoutMs = 20_000): Promise<{ ok: boolean; httpStatus?: number; ms: number; timedOut?: boolean; finish?: string }> {
+  const started = Date.now();
+  const model = process.env.AI_MODEL as string;
+  try {
+    const r = await getClient().models.generateContent({
+      model,
+      contents: "Reply with the single word: ok",
+      config: { maxOutputTokens: 64, ...(thinks(model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}), abortSignal: AbortSignal.timeout(timeoutMs) },
+    });
+    return { ok: !!r.text, ms: Date.now() - started, finish: r.candidates?.[0]?.finishReason };
+  } catch (e) {
+    const name = (e as Error)?.name;
+    return { ok: false, httpStatus: statusOf(e), ms: Date.now() - started, timedOut: name === "TimeoutError" || name === "AbortError" };
+  }
+}
+
 export async function callStructuredWithMeta<T>(schema: z.ZodType<T>, parts: Part[], systemInstruction: string, opts: CallOptions = {}): Promise<{ data: T; meta: CallMeta }> {
   const ai = getClient();
   const model = process.env.AI_MODEL as string;
@@ -76,6 +109,9 @@ export async function callStructuredWithMeta<T>(schema: z.ZodType<T>, parts: Par
           responseJsonSchema: jsonSchemaFor(schema),
           maxOutputTokens: opts.maxOutputTokens ?? 2048,
           temperature: opts.temperature ?? 0.2,
+          // Gemini 3 models think before answering by default, which can take
+          // longer than our timeout. Picking fields and rewording needs little.
+          ...(thinks(model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
           abortSignal: signal,
         },
       });

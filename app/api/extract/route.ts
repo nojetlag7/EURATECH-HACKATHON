@@ -2,7 +2,7 @@ import { ExtractRequest, Extraction } from "@/lib/contracts";
 import { checkConsent, errorJson, guard } from "@/lib/guard";
 import { AiError, aiConfigured } from "@/lib/ai/client";
 import { extractFromText } from "@/lib/ai/extract";
-import { ungroundedFields } from "@/lib/ocr/grounding";
+import { ungroundedFields, plainValue } from "@/lib/ocr/grounding";
 import { MIN_CONFIDENCE } from "@/lib/engine/checks";
 
 /**
@@ -27,6 +27,7 @@ export async function POST(req: Request) {
     const out = await extractFromText(body.docType, body.text);
     // The code decides: a value the AI gives that is not in the text read from the
     // document is kept for the person to see, but cannot count as readable.
+    for (const f of Object.keys(out.fields)) out.fields[f] = { ...out.fields[f], value: plainValue(out.fields[f].value) };
     const ungrounded = ungroundedFields(out.fields, body.text);
     for (const f of ungrounded) out.fields[f] = { value: out.fields[f].value, confidence: Math.min(out.fields[f].confidence, MIN_CONFIDENCE - 0.01) };
     const extraction = Extraction.parse({ ...out, ungrounded, corrected: [], fileName: body.fileName, hash: body.hash, reading: body.reading });
