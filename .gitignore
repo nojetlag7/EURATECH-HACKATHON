@@ -47,3 +47,6 @@ next-env.d.ts
 
 # private key for organisation enquiries (scripts/enquiry-keys.ts)
 enquiry-private-key*.json
+
+# Reading engines, copied from node_modules at build time
+/public/ocr/

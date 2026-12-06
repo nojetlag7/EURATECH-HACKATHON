@@ -26,9 +26,6 @@ export async function POST(req: Request) {
 
   if (redFlagQuestion(question).length) return errorJson({ status: 422, code: "RED_FLAG", message: "This needs a person, not an AI." });
   if (medicalAdviceQuestion(question)) return errorJson({ status: 422, code: "MEDICAL", message: "Cachet does not give medical advice. Ask a doctor or a pharmacist." });
-  if (process.env.DEMO_MODE === "true" && process.env.AI_TIER !== "paid") {
-    return errorJson({ status: 503, code: "NOT_CONFIGURED", message: "AI answers are off in this demo." });
-  }
   if (!aiConfigured()) return errorJson({ status: 503, code: "NOT_CONFIGURED", message: "AI is not configured on this server." });
 
   const journey = JourneyId.safeParse(situation.journey).success ? (situation.journey as JourneyId) : undefined;

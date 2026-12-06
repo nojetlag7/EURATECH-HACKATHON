@@ -25,7 +25,7 @@ type Source = "ai" | "local";
 async function readWithAi(text: string, steps: { id: string; title: string }[]): Promise<SituationReading | null> {
   try {
     const cfg = await fetchRuntimeConfig();
-    if (cfg.tier !== "paid" || !cfg.aiConfigured) return null;
+    if (!cfg.aiConfigured) return null;
     const res = await fetch("/api/situation", {
       method: "POST",
       headers: { "content-type": "application/json" },

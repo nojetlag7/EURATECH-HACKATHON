@@ -14,7 +14,7 @@ const pack = (rules: Rule[], slots = ["a", "b"]): Pack => ({
   rules, notChecked: [], version: 1, jurisdiction: "FR", appliesTo: ["all"],
 });
 const ex = (fields: Record<string, [string | null, number]>, extra: Partial<Extraction> = {}): Extraction => ({
-  docType: "other", fields: Object.fromEntries(Object.entries(fields).map(([k, [value, confidence]]) => [k, { value, confidence }])), unreadableFields: [], corrected: [], ...extra,
+  docType: "other", fields: Object.fromEntries(Object.entries(fields).map(([k, [value, confidence]]) => [k, { value, confidence }])), unreadableFields: [], corrected: [], ungrounded: [], ...extra,
 });
 const verdict = (p: Pack, e: Record<string, Extraction>, today = D, filter?: string[]) =>
   Object.fromEntries(evaluate(p, {}, e, today, ruleMessages, filter).results.map((r) => [r.ruleId, r.verdict]));
@@ -24,6 +24,9 @@ describe("rule engine", () => {
     const p = pack([rule({ id: "P", check: "presence", slot: "a", field: "x" })], ["a"]);
     expect(verdict(p, { a: ex({ x: ["v", 0.9] }) }).P).toBe("GREEN");
     expect(verdict(p, { a: ex({ x: [null, 0.9] }) }).P).toBe("RED");
+    // Not read is not the same as missing.
+    expect(verdict(p, { a: ex({}, { unreadableFields: ["x"] }) }).P).toBe("GREY");
+    expect(verdict(p, { a: ex({}, { aiUnavailable: true }) }).P).toBe("GREY");
   });
   it("notExpired, with and without validMonths", () => {
     const p = pack([rule({ id: "N", check: "notExpired", slot: "a", field: "d" }), rule({ id: "M", check: "notExpired", slot: "a", field: "i", params: { validMonths: 3 } })], ["a"]);

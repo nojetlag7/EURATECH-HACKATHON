@@ -383,6 +383,19 @@ export const ExtractedField = z.object({
 });
 export type ExtractedField = z.infer<typeof ExtractedField>;
 
+/** How a document was read, in the browser. Kept with the extraction so the result page can show it. */
+export const ReadingSummary = z.object({
+  method: z.enum(["pdf-text", "ocr", "mixed"]),
+  engine: z.string().max(80),
+  pages: z.number().int().min(0).max(50),
+  pageCount: z.number().int().min(0).max(5000),
+  /** 0..1, how well the text was read (OCR confidence; 1 for a PDF's own text). */
+  ocrConfidence: z.number().min(0).max(1),
+  unreadablePages: z.array(z.number().int()).max(50).default([]),
+  skippedPages: z.number().int().min(0).default(0),
+});
+export type ReadingSummary = z.infer<typeof ReadingSummary>;
+
 export const Extraction = z.object({
   docType: DocType,
   fields: z.record(z.string(), ExtractedField),
@@ -390,6 +403,17 @@ export const Extraction = z.object({
   fileName: z.string().optional(),
   hash: z.string().optional(),
   corrected: z.array(z.string()).default([]),
+  /** How the text was read. Absent for extractions made before the reading pipeline. */
+  reading: ReadingSummary.optional(),
+  /** The text that was read, on this device only, shortened. */
+  textPreview: z.string().max(6000).optional(),
+  /** What the AI thinks this document is, and how sure it is. The code compares it with the expected type. */
+  detectedType: DocType.optional(),
+  typeConfidence: z.number().min(0).max(1).optional(),
+  /** Fields whose value was not found in the text that was read. */
+  ungrounded: z.array(z.string()).default([]),
+  /** The text was read but no AI is configured to pick out the fields. */
+  aiUnavailable: z.boolean().optional(),
 });
 export type Extraction = z.infer<typeof Extraction>;
 
@@ -473,7 +497,7 @@ export const ApiErrorCode = z.enum([
   "TOO_LARGE",
   "RATE_LIMITED",
   "FORBIDDEN_ORIGIN",
-  "SAMPLES_ONLY",
+  "CONSENT_REQUIRED",
   "AI_ERROR",
   "NOT_CONFIGURED",
   "NOT_FOUND",
@@ -483,12 +507,14 @@ export const ApiErrorCode = z.enum([
 export const ApiError = z.object({ error: z.object({ code: ApiErrorCode, message: z.string() }) });
 export type ApiError = z.infer<typeof ApiError>;
 
+/** The browser sends the text it read, never the file. */
 export const ExtractRequest = z.object({
   docType: DocType,
   hash: z.string().regex(/^[a-f0-9]{64}$/),
   fileName: z.string().max(200),
-  mimeType: z.string(),
-  dataBase64: z.string().optional(),
+  text: z.string().min(1).max(24_000),
+  reading: ReadingSummary,
+  consented: z.boolean().default(false),
 });
 export type ExtractRequest = z.infer<typeof ExtractRequest>;
 

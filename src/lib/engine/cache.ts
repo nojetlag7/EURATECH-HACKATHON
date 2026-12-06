@@ -19,9 +19,6 @@ export const sampleManifest: SampleEntry[] = z.array(SampleEntry).parse(demo);
 export function cachedByHash(hash: string): SampleEntry | undefined {
   return sampleManifest.find((s) => s.hash === hash);
 }
-export function cachedByName(name: string): SampleEntry | undefined {
-  return sampleManifest.find((s) => s.fileName === name);
-}
 export function isSampleHash(hash: string): boolean {
   return sampleManifest.some((s) => s.hash === hash);
 }

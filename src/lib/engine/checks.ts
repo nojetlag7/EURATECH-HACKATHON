@@ -33,7 +33,9 @@ export function runCheck(rule: Rule, ex: Extraction, compare: Extraction | undef
   const ev: Evidence = { label: field.replace(/_/g, " "), value };
 
   if (rule.check === "presence") {
-    if (value === null || value === "") return { outcome: "fail", evidence: [ev] };
+    // Missing because it could not be read (or the AI step did not run) is
+    // "could not read", not "missing".
+    if (value === null || value === "") return { outcome: ex.aiUnavailable || ex.unreadableFields.includes(field) ? "unreadable" : "fail", evidence: [ev] };
     return readable ? { outcome: "pass", evidence: [ev] } : { outcome: "unreadable", evidence: [ev] };
   }
   if (!readable) return { outcome: "unreadable", evidence: [ev] };

@@ -26,7 +26,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "pitch/**",
-    "Claude outputs/**",
+    "Claude outputs/**", "public/ocr/**",
   ]),
 ]);
 

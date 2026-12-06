@@ -10,7 +10,7 @@ Not legal advice.
 
 ```bash
 npm install
-cp .env.example .env.local   # DEMO_MODE=true works with no API key
+cp .env.example .env.local   # reading works with no key; AI field extraction needs GEMINI_API_KEY
 npm run dev                  # http://localhost:3000
 ```
 
@@ -49,8 +49,8 @@ Rehearse a date with `?today=YYYY-MM-DD` on any app page.
 | Rerouting after a problem | Real, deterministic (`src/lib/replan.ts`, `content/playbooks.json`). The problem is read by Gemini on the paid tier with consent, otherwise by keyword rules on the device (`src/lib/situation.ts`) |
 | Country rules for civil documents | Research draft, marked to check (`content/countries/documents.json`) |
 | Recommendations | Real, deterministic (`src/lib/insights.ts`) |
-| Document and letter reading | Gemini, server-side only. In `DEMO_MODE` the 13 fictional samples are served from `content/cache/demo.json` by SHA-256 hash |
-| Real uploads | Off on the free tier (`AI_TIER=free`): samples only. `AI_TIER=paid` plus a consent sheet enables real files |
+| Document and letter reading | Real, in the browser: PDF text layer (pdf.js) or OCR (Tesseract, French and English) page by page, up to 10 pages. The file never leaves the device; only the text read goes to Gemini, after consent, to pick out fields. The code then checks every value against that text and the rules decide. The fictional samples go through the same steps |
+| Real uploads | PDF, JPG, JPEG, PNG up to 8 MB, after the consent sheet. Without `GEMINI_API_KEY` the text is still read and shown, and every field says Could not read |
 | Facts (amounts, deadlines) | `content/facts.json`, each with source, date and confidence. Facts marked `toVerify` show no figure |
 | Worker, family and founder journeys | Short first outlines (D1) from service-public.gouv.fr pages, labelled as not reviewed |
 | Map of offices | Real: public directory (DILA) and IGN geocoding and tiles, fetched by this site's server |
@@ -80,7 +80,7 @@ A proposal changes nothing. The plan changes only when the person presses the bu
 What is needed for AI rewording (the rest works without it):
 
 - `GEMINI_API_KEY`: a Google AI Studio key, set on the server only (Vercel project settings or `.env.local`), never in client code.
-- `AI_TIER=paid` when `DEMO_MODE=true`; with `DEMO_MODE` off, a key is enough. `AI_MODEL` is optional.
+- `AI_MODEL` is optional. `DEMO_MODE` and `AI_TIER` are no longer read.
 - Without them, `/api/assistant` answers `503 NOT_CONFIGURED` and the page says "AI answers are off on this server" and keeps the answer from the list. A rate limit gives "busy", an invalid AI answer is dropped and the list answer stays.
 
 ## Backend (Neon)
@@ -111,8 +111,8 @@ The live demo is the Vercel project `cachet-demo`. It builds with the default Ne
 
 | Variable | Needed | Value for the public demo |
 | --- | --- | --- |
-| `DEMO_MODE` | yes | `true`: the fictional samples are served from the cache, no AI key needed |
-| `AI_TIER` | yes | `free`: samples only. `paid` plus `GEMINI_API_KEY` and `AI_MODEL` enables real uploads after consent |
+| `GEMINI_API_KEY` | for AI | Server only. Without it documents are still read on the device, fields say Could not read, and the pages say AI is not set up |
+| `AI_MODEL` | no | Gemini model id |
 | `DAILY_REQUEST_CAP` | no | `300` |
 | `ALLOWED_ORIGIN` | no | Extra origins allowed to call the API, comma-separated. The site's own address is always allowed, so preview deployments work without it |
 | `DATABASE_URL`, `COUNTER_SALT` | no | Shared rate counters in Neon. Without them, counters are kept in memory per instance |
@@ -152,6 +152,14 @@ tests/               Vitest
 ## Decisions
 
 Choices made where the brief left room. The simpler option was taken each time.
+
+- Production readiness pass (December 2026): the test mode is gone. `DEMO_MODE` and `AI_TIER` are no longer read, the hash cache is no longer used by the routes, and samples are read by the same OCR pipeline as a person's own file.
+- OCR runs in the browser (Tesseract 7, LSTM, `fra+eng`, best_int data) with every engine and language file served from this site (`public/ocr`, copied by `scripts/copy-ocr-assets.mjs`). A cloud OCR would send the image to a third party; the in-browser engine keeps the file on the device. `OcrEngine` is an interface, so a server engine can replace it.
+- A PDF page with 40 letters or more in its text layer is read from that layer (confidence 1); otherwise it is drawn at up to 2400 px and sent to OCR. A page under 50 % OCR confidence or with fewer than 12 letters counts as not read and is listed by number; it is never sent to the AI.
+- The file type is decided by the first bytes, not the name. SVG is accepted only for the shipped fictional samples.
+- Grounding: a value the AI returns must be found in the read text (dates in their usual printed forms, one OCR slip allowed in words of 5 letters or more). A value that is not found is shown with a note and its confidence is capped under the rule threshold, so the rules say Could not read. For letters, a date is kept only when 80 % of the words of its source sentence are in the text.
+- OCR confidence, AI confidence and the rule result are shown as three separate measures.
+- The CSP allows `'wasm-unsafe-eval'` so the OCR engine can run WebAssembly; it does not allow `eval`.
 
 - "Why this is on your path" lines come from fixed rules in `src/lib/personalise.ts`: each rule looks at the plan (a step citing a given fact, a step that depends on a profile field) and the profile, and writes one line that names its steps, its fact ids and the profile fields behind it. Figures appear only through facts that may show one. Lines tied to the most urgent open step come first. French level was not in the profile, so it is a new optional question on the Today profiling card; it only adds an explanation, never a step.
 - The AI layer (`src/lib/ai/whyLines.ts`, `/api/personalise`) is used for the Today block only; step cards always show the rule lines. The model may only reword and reorder: the answer must parse with Zod, keep the same line ids once each, add no number that was not already in that line, cite no fact id the line did not cite, add no link or banned word, and stay close to the original length. The server and the browser both run this check; any failure shows the rule lines. In demo mode, or without a key, no request is made and the block shows "AI explanations are off in this demo." A saved letter with a red flag, or a reported problem whose note contains a red-flag term, stops the AI call before any request; the server also refuses lines that contain a red-flag term.

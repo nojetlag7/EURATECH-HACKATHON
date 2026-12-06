@@ -1,6 +1,6 @@
 /**
  * Guard for every API route: origin check, per-IP rate limit, size limit,
- * daily cap and the free-tier gate (samples only when AI_TIER=free).
+ * daily cap, and the consent check for a person's own documents.
  * Counters live in Postgres (Neon) when DATABASE_URL is set, so limits hold
  * across server instances. Without it they fall back to process memory.
  */
@@ -9,9 +9,9 @@ import { isSampleHash } from "./engine/cache";
 export const MAX_BYTES = 8 * 1024 * 1024;
 export const PER_MINUTE = 20;
 
-export type GuardError = { status: number; code: "FORBIDDEN_ORIGIN" | "RATE_LIMITED" | "TOO_LARGE" | "SAMPLES_ONLY"; message: string };
+export type GuardError = { status: number; code: "FORBIDDEN_ORIGIN" | "RATE_LIMITED" | "TOO_LARGE" | "CONSENT_REQUIRED"; message: string };
 
-type Env = { ALLOWED_ORIGIN?: string; NODE_ENV?: string; DAILY_REQUEST_CAP?: string; AI_TIER?: string };
+type Env = { ALLOWED_ORIGIN?: string; NODE_ENV?: string; DAILY_REQUEST_CAP?: string };
 
 const minuteHits = new Map<string, number[]>();
 let daily = { day: "", count: 0 };
@@ -71,7 +71,7 @@ export function checkDaily(env: Env, now = new Date()): GuardError | null {
   const day = now.toISOString().slice(0, 10);
   if (daily.day !== day) daily = { day, count: 0 };
   const cap = Number(env.DAILY_REQUEST_CAP ?? 300);
-  if (daily.count >= cap) return { status: 429, code: "RATE_LIMITED", message: "The daily limit for this demo was reached. Try sample files or come back tomorrow." };
+  if (daily.count >= cap) return { status: 429, code: "RATE_LIMITED", message: "The daily limit was reached. Try again tomorrow." };
   daily.count++;
   return null;
 }
@@ -81,16 +81,14 @@ export function checkSize(contentLength: number | null): GuardError | null {
   return null;
 }
 
-/** Free tier: only files whose hash is in the samples manifest. */
-export function checkTier(hash: string, env: Env, consented: boolean): GuardError | null {
-  if (isSampleHash(hash)) return null;
-  if (env.AI_TIER !== "paid") return { status: 403, code: "SAMPLES_ONLY", message: "Test mode: use sample documents only." };
-  if (!consented) return { status: 403, code: "SAMPLES_ONLY", message: "Accept the consent screen before a real upload." };
-  return null;
+/** A person's own document needs their consent first. The fictional samples, known by their exact bytes, do not. */
+export function checkConsent(hash: string, consented: boolean): GuardError | null {
+  if (isSampleHash(hash) || consented) return null;
+  return { status: 403, code: "CONSENT_REQUIRED", message: "Accept the consent screen before reading your own document." };
 }
 
 const RATE_MSG = "Too many requests. Wait a minute and try again.";
-const DAILY_MSG = "The daily limit for this demo was reached. Try sample files or come back tomorrow.";
+const DAILY_MSG = "The daily limit was reached. Try again tomorrow.";
 
 /** Shared counters in Postgres. Fails open to the in-memory counters if the database is unreachable. */
 async function checkCountersDb(ip: string, env: Env, now = new Date()): Promise<GuardError | null> {

@@ -12,9 +12,6 @@ export async function POST(req: Request) {
   if (g) return errorJson(g);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return errorJson({ status: 400, code: "BAD_REQUEST", message: "The request was not understood." });
-  if (process.env.DEMO_MODE === "true" && process.env.AI_TIER !== "paid") {
-    return errorJson({ status: 503, code: "NOT_CONFIGURED", message: "AI explanations are off in demo mode." });
-  }
   try {
     const out = await callStructured(Out, [{ text: `Word: ${parsed.data.term}. Answer in language code ${parsed.data.language}.` }], EXPLAIN_SYSTEM);
     return Response.json({ term: parsed.data.term, plain: out.plain, label: "AI explanation, not checked" });

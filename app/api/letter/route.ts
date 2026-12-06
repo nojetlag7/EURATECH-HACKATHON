@@ -1,40 +1,37 @@
 import { z } from "zod";
 import { ExplainLanguage } from "@/lib/contracts";
-import { cachedByHash, cachedByName } from "@/lib/engine/cache";
-import { checkTier, errorJson, guard, MAX_BYTES } from "@/lib/guard";
-import { readLetter } from "@/lib/ai/extract";
-import { AiError } from "@/lib/ai/client";
-import { decideLetter } from "@/lib/letter/analyze";
+import { checkConsent, errorJson, guard } from "@/lib/guard";
+import { readLetterText } from "@/lib/ai/extract";
+import { AiError, aiConfigured } from "@/lib/ai/client";
+import { decideLetter, groundLetter } from "@/lib/letter/analyze";
 
+/** The browser sends the letter's text, already read on the device. Not stored, not logged. */
 const Body = z.object({
   hash: z.string().regex(/^[a-f0-9]{64}$/),
   fileName: z.string().max(200),
-  mimeType: z.string(),
-  dataBase64: z.string().optional(),
+  text: z.string().min(1).max(24_000),
   explainLanguage: ExplainLanguage.default("en"),
   consented: z.boolean().default(false),
 });
 
 export async function POST(req: Request) {
-  const g = await guard(req);
+  const g = await guard(req, process.env, 64_000);
   if (g) return errorJson(g);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return errorJson({ status: 400, code: "BAD_REQUEST", message: "The request was not understood." });
   const body = parsed.data;
 
-  const hit = cachedByHash(body.hash) ?? (process.env.DEMO_MODE === "true" ? cachedByName(body.fileName) : undefined);
-  if (hit?.letter) return Response.json({ result: decideLetter(hit.letter), cached: true });
-
-  const tier = checkTier(body.hash, process.env, body.consented);
-  if (tier) return errorJson(tier);
-  if (!body.dataBase64) return errorJson({ status: 400, code: "BAD_REQUEST", message: "No file was sent." });
-  if ((body.dataBase64.length * 3) / 4 > MAX_BYTES) return errorJson({ status: 413, code: "TOO_LARGE", message: "This file is over 8 MB." });
+  const consent = checkConsent(body.hash, body.consented);
+  if (consent) return errorJson(consent);
+  if (!aiConfigured()) {
+    return errorJson({ status: 503, code: "NOT_CONFIGURED", message: "The letter was read, but the AI that explains it is not set up on this server yet." });
+  }
   try {
-    const analysis = await readLetter(body.mimeType, body.dataBase64, body.explainLanguage);
+    const analysis = groundLetter(await readLetterText(body.text, body.explainLanguage), body.text);
     // The model reads; the code decides whether to stop.
-    return Response.json({ result: decideLetter(analysis), cached: false });
+    return Response.json({ result: decideLetter(analysis) });
   } catch (e) {
-    const code = e instanceof AiError && e.code === "NOT_CONFIGURED" ? "NOT_CONFIGURED" : "AI_ERROR";
-    return errorJson({ status: 502, code, message: e instanceof Error ? e.message : "We could not read this letter." });
+    if (e instanceof AiError && e.code === "RATE_LIMITED") return errorJson({ status: 429, code: "RATE_LIMITED", message: e.message });
+    return errorJson({ status: 502, code: "AI_ERROR", message: "The letter was read, but the AI could not explain it. Try again in a minute." });
   }
 }

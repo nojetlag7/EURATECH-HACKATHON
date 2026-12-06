@@ -19,9 +19,6 @@ export async function POST(req: Request) {
   if (parsed.data.lines.some((l) => scanRedFlags(l.text).length > 0)) {
     return errorJson({ status: 400, code: "BAD_REQUEST", message: "These lines need a person, not an AI." });
   }
-  if (process.env.DEMO_MODE === "true" && process.env.AI_TIER !== "paid") {
-    return errorJson({ status: 503, code: "NOT_CONFIGURED", message: "AI explanations are off in demo mode." });
-  }
   try {
     const out = await callStructured(RewordOut, [{ text: JSON.stringify(parsed.data) }], WHY_SYSTEM);
     const check = checkReword(parsed.data.lines, out, facts.map((f) => f.id));
