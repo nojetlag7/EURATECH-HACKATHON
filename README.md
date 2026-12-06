@@ -1,6 +1,6 @@
-# Cachet
+# Alouette
 
-Your French paperwork, in your words. Cachet turns a newcomer's situation into a dated plan, explains French admin words through the closest equivalent at home, checks a document set against a fixed list before you send it, and reads French letters in plain words.
+Your French paperwork, in your words. Alouette turns a newcomer's situation into a dated plan, explains French admin words through the closest equivalent at home, checks a document set against a fixed list before you send it, and reads French letters in plain words.
 
 **The model reads, the code decides.** The AI only extracts text and fields. Fixed rules in `src/lib/engine` decide every verdict (Looks fine, Please review, Needs fixing, Could not read). The AI never adds a requirement, a fee, a deadline or an equivalent.
 
