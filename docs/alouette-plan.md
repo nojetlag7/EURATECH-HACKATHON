@@ -66,3 +66,19 @@ Real files for every case in the brief: a text-layer PDF, a scanned PDF, a clear
 2. **An original lark mark** with a thin blue-white-red line and the name Alouette. No Marianne block, no DSFR.
 3. **The checker is Régis** (Better Call Régis, the Vibe Coding Arena quality dashboard), which scans the repository for vulnerabilities. Every finding it reports is fixed on this branch. The regex lint stays as a safeguard.
 4. **General answers are allowed**, labelled "General explanation", with live search links for current facts. They give no fee, amount or date unless a returned source contains it.
+
+## 5. Handover (2026-12-06, end of session 1)
+
+Done and deployed (branch `alouette-production`, PR #4, Vercel project `cachet-demo`, live at alouette-fr.vercel.app):
+- Real reading: PDF text layer, scanned PDFs, JPG, PNG, multi-page, French and English, in the browser. Grounding checks; three separate confidence measures. Test mode removed.
+- `/status` admin page (HEALTH_TOKEN) and `docs/production-checklist.md`.
+- Ask Alouette: questions sorted into 7 kinds (`src/lib/assistant/classify.ts`); general and current ones go to `/api/assistant/general` (Gemini with Google Search; only returned links; unsourced figures removed; label "From official sources" or "General explanation"). If search is refused, it answers without it, labelled "General explanation", with every figure removed.
+
+Found while testing with the project key (free tier): `gemini-3.5-flash-lite` works; Google Search grounding returns HTTP 429 on this key, and back-to-back calls can be rate limited. A paid key, or a key with search grounding enabled, gives sourced answers.
+
+Still to do, in order:
+1. Vercel: add `GEMINI_API_KEY` (Production) and `HEALTH_TOKEN`; `AI_MODEL=gemini-3.5-flash-lite` is already set. Remove `DEMO_MODE` and `AI_TIER`. Redeploy, then open `/status` and run the AI check.
+2. Rename Cachet to Alouette everywhere (UI, i18n, metadata, README), original lark mark with a thin tricolour line; DSFR-inspired but original look (white header, deep blue, cards, breadcrumbs). No Marianne, no DSFR assets.
+3. Floating "Ask Alouette" button and chat panel (welcome, suggestions, typing indicator, history, new conversation, error and retry), desktop and mobile.
+4. Régis (vca.bettercallregis.com) findings, once team access is approved.
+5. End-to-end tests on the live site (OCR cases, AI acceptance questions) and the final 10-point report.

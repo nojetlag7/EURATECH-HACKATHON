@@ -88,6 +88,63 @@ export async function checkGenerate(timeoutMs = 20_000): Promise<{ ok: boolean; 
   }
 }
 
+export type Grounded = {
+  text: string;
+  /** Only what the search returned: the site name and the link. */
+  sources: { title: string; url: string }[];
+  /** Spans of the answer and the indexes of the sources that back them. */
+  supports: { text: string; sources: number[] }[];
+  searched: boolean;
+  ms: number;
+};
+
+/**
+ * A plain-text answer with Google Search grounding. Used for general and
+ * current questions. Links come from the search metadata, never from the text.
+ */
+export async function callGrounded(prompt: string, systemInstruction: string, opts: CallOptions & { search?: boolean } = {}): Promise<Grounded> {
+  const ai = getClient();
+  const model = process.env.AI_MODEL as string;
+  const started = Date.now();
+  const signal = AbortSignal.timeout(opts.timeoutMs ?? 25_000);
+  let res;
+  try {
+    res = await ai.models.generateContent({
+      model,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: {
+        systemInstruction,
+        ...(opts.search === false ? {} : { tools: [{ googleSearch: {} }] }),
+        maxOutputTokens: opts.maxOutputTokens ?? 1024,
+        temperature: opts.temperature ?? 0.3,
+        ...(thinks(model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+        abortSignal: signal,
+      },
+    });
+  } catch (e) {
+    if (signal.aborted) throw new AiError("TIMEOUT", "The AI service took too long.");
+    const status = statusOf(e);
+    if (status === 429) throw new AiError("RATE_LIMITED", "The AI service is busy. Try again in a minute.", status);
+    console.warn(`[ai] grounded model=${model} upstream status=${status ?? "none"}`);
+    throw new AiError("UPSTREAM", "The AI service did not answer.", status);
+  }
+  const u = res.usageMetadata;
+  const ms = Date.now() - started;
+  console.info(`[ai] grounded model=${model} tokens in=${u?.promptTokenCount ?? 0} out=${u?.candidatesTokenCount ?? 0} ms=${ms}`);
+  if (res.promptFeedback?.blockReason) throw new AiError("BLOCKED", "The AI service declined to answer.");
+  const cand = res.candidates?.[0];
+  const finish = cand?.finishReason;
+  if (finish && finish !== FinishReason.STOP && finish !== FinishReason.MAX_TOKENS) throw new AiError("BLOCKED", "The AI service stopped before finishing.");
+  const text = res.text ?? "";
+  if (!text.trim()) throw new AiError("EMPTY", "The AI service returned nothing.");
+  const gm = cand?.groundingMetadata;
+  const sources = (gm?.groundingChunks ?? [])
+    // Kept in order, even an unusable one: supports point into this list by index.
+    .map((c) => ({ title: (c.web?.title ?? c.web?.domain ?? "").slice(0, 200), url: c.web?.uri ?? "" }));
+  const supports = (gm?.groundingSupports ?? []).map((s) => ({ text: s.segment?.text ?? "", sources: s.groundingChunkIndices ?? [] }));
+  return { text, sources, supports, searched: (gm?.webSearchQueries?.length ?? 0) > 0 || sources.length > 0, ms };
+}
+
 export async function callStructuredWithMeta<T>(schema: z.ZodType<T>, parts: Part[], systemInstruction: string, opts: CallOptions = {}): Promise<{ data: T; meta: CallMeta }> {
   const ai = getClient();
   const model = process.env.AI_MODEL as string;

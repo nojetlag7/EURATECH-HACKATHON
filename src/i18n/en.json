@@ -809,5 +809,19 @@
   "dtype.rental_contract": "a rental contract",
   "dtype.republic_commitment": "a Republic commitment form",
   "dtype.vlsts_visa": "a long-stay visa",
-  "dtype.other": "another document"
+  "dtype.other": "another document",
+  "ask.general.official": "From official sources",
+  "ask.general.general": "General explanation",
+  "ask.general.removed": "Some figures were left out: no source we found states them. Check the official page.",
+  "ask.general.note": "Written by AI with a live web search, not checked by a person. For your own case, check with the office.",
+  "ask.general.needsConsent": "The list we use has nothing on this. An AI with a live web search can answer.",
+  "ask.general.get": "Get an AI answer",
+  "ask.general.sources": "Sources the search returned",
+  "ask.general.source": "Source",
+  "ask.general.noSources": "No web source was returned for this answer. Treat it as a general explanation.",
+  "ask.general.note.off": "AI answers are not set up on this server yet.",
+  "ask.general.note.busy": "The AI service is busy. Try again in a minute.",
+  "ask.general.note.invalid": "The AI answer did not pass Alouette's checks, so it is not shown.",
+  "ask.general.note.error": "We could not get an AI answer right now.",
+  "ask.consent.search": "For questions outside our list, the AI may search the web. Your question goes with the search."
 }

@@ -809,5 +809,19 @@
   "dtype.rental_contract": "un bail",
   "dtype.republic_commitment": "un contrat d'engagement républicain",
   "dtype.vlsts_visa": "un visa long séjour",
-  "dtype.other": "un autre document"
+  "dtype.other": "un autre document",
+  "ask.general.official": "D'après des sources officielles",
+  "ask.general.general": "Explication générale",
+  "ask.general.removed": "Certains chiffres ont été retirés : aucune source trouvée ne les donne. Consultez la page officielle.",
+  "ask.general.note": "Écrit par une IA avec une recherche web en direct, non relu par une personne. Pour votre cas, renseignez-vous auprès du service concerné.",
+  "ask.general.needsConsent": "Notre liste n'a rien sur ce sujet. Une IA avec une recherche web en direct peut répondre.",
+  "ask.general.get": "Obtenir une réponse de l'IA",
+  "ask.general.sources": "Sources trouvées par la recherche",
+  "ask.general.source": "Source",
+  "ask.general.noSources": "Aucune source web n'a été trouvée pour cette réponse. Prenez-la comme une explication générale.",
+  "ask.general.note.off": "Les réponses de l'IA ne sont pas encore activées sur ce serveur.",
+  "ask.general.note.busy": "Le service d'IA est occupé. Réessayez dans une minute.",
+  "ask.general.note.invalid": "La réponse de l'IA n'a pas passé les contrôles d'Alouette, elle n'est donc pas affichée.",
+  "ask.general.note.error": "Impossible d'obtenir une réponse de l'IA pour le moment.",
+  "ask.consent.search": "Pour les questions hors de notre liste, l'IA peut chercher sur le web. Votre question part avec la recherche."
 }

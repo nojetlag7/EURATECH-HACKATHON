@@ -27,6 +27,37 @@ export type AiRequest = {
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+export type GeneralOutcome =
+  | { kind: "ok"; answer: string; label: "official" | "general"; sources: { title: string; url: string }[]; removedFigures: number }
+  | { kind: "off" }
+  | { kind: "busy" }
+  | { kind: "invalid" }
+  | { kind: "error" };
+
+/** General and current questions: the server asks the AI with live search and checks the answer. */
+export async function requestGeneralAnswer(
+  body: { question: string; language: string; kind: "general" | "current" | "admin"; history: { role: "user" | "assistant"; text: string }[] },
+  fetchImpl: Fetch = fetch,
+): Promise<GeneralOutcome> {
+  try {
+    const r = await fetchImpl("/api/assistant/general", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = (await r.json().catch(() => null)) as {
+      answer?: string;
+      label?: "official" | "general";
+      sources?: { title: string; url: string }[];
+      removedFigures?: number;
+      error?: { code?: string };
+    } | null;
+    if (r.ok && j?.answer) return { kind: "ok", answer: j.answer, label: j.label ?? "general", sources: (j.sources ?? []).filter((s) => s.url.startsWith("https://")), removedFigures: j.removedFigures ?? 0 };
+    if (r.status === 503 || j?.error?.code === "NOT_CONFIGURED") return { kind: "off" };
+    if (r.status === 429) return { kind: "busy" };
+    if (j?.error?.code === "AI_INVALID") return { kind: "invalid" };
+    return { kind: "error" };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
 export async function requestAiAnswer(body: AiRequest, fetchImpl: Fetch = fetch): Promise<AiOutcome> {
   try {
     const r = await fetchImpl("/api/assistant", {
