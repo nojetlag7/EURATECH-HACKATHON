@@ -80,7 +80,7 @@ A proposal changes nothing. The plan changes only when the person presses the bu
 What is needed for AI rewording (the rest works without it):
 
 - `GEMINI_API_KEY`: a Google AI Studio key, set on the server only (Vercel project settings or `.env.local`), never in client code.
-- `AI_MODEL` is optional. `DEMO_MODE` and `AI_TIER` are no longer read.
+- `AI_MODEL`: the Gemini model id; the AI steps need it with the key. `DEMO_MODE` and `AI_TIER` are no longer read.
 - Without them, `/api/assistant` answers `503 NOT_CONFIGURED` and the page says "AI answers are off on this server" and keeps the answer from the list. A rate limit gives "busy", an invalid AI answer is dropped and the list answer stays.
 
 ## Backend (Neon)
@@ -112,12 +112,12 @@ The live demo is the Vercel project `cachet-demo`. It builds with the default Ne
 | Variable | Needed | Value for the public demo |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | for AI | Server only. Without it documents are still read on the device, fields say Could not read, and the pages say AI is not set up |
-| `AI_MODEL` | no | Gemini model id |
+| `AI_MODEL` | for AI | Gemini model id. The AI steps need both the key and the model |
 | `DAILY_REQUEST_CAP` | no | `300` |
 | `ALLOWED_ORIGIN` | no | Extra origins allowed to call the API, comma-separated. The site's own address is always allowed, so preview deployments work without it |
 | `DATABASE_URL`, `COUNTER_SALT` | no | Shared rate counters in Neon. Without them, counters are kept in memory per instance |
 | `AWS_*` | no | Neon Object Storage for Move to another device. Without them that section says it is not available |
-| `HEALTH_TOKEN` | no | Lets `/api/health` answer in production |
+| `HEALTH_TOKEN` | recommended | Opens `/status` (and `/api/health`), which names missing settings and runs live checks. See `docs/production-checklist.md` |
 | `ENQUIRY_PUBLIC_KEY` | no | Public key that browsers seal organisation enquiries with. Make it with `npx tsx scripts/enquiry-keys.ts`, which writes the private key to a file you keep off the server. Without it (or without `DATABASE_URL`) the enquiry form says it cannot receive enquiries and names what is missing |
 | `PARTNER_DASHBOARD_TOKEN` | no | Code for `/organisations/dashboard` (at least 24 characters). Without it the dashboard API answers 404 |
 
@@ -159,6 +159,8 @@ Choices made where the brief left room. The simpler option was taken each time.
 - The file type is decided by the first bytes, not the name. SVG is accepted only for the shipped fictional samples.
 - Grounding: a value the AI returns must be found in the read text (dates in their usual printed forms, one OCR slip allowed in words of 5 letters or more). A value that is not found is shown with a note and its confidence is capped under the rule threshold, so the rules say Could not read. For letters, a date is kept only when 80 % of the words of its source sentence are in the text.
 - OCR confidence, AI confidence and the rule result are shown as three separate measures.
+- A presence rule says Could not read, not Needs fixing, when its field was not read or the AI step did not run. Needs fixing stays for a document that was read and does not have the value.
+- The admin status page `/status` reuses `HEALTH_TOKEN` instead of adding an `ADMIN_TOKEN`: one secret, one page. The token goes in an `Authorization` header, never the address, and is compared in constant time. It lists setting names and what each one powers, never values. The page is in English only, like the organisations dashboard.
 - The CSP allows `'wasm-unsafe-eval'` so the OCR engine can run WebAssembly; it does not allow `eval`.
 
 - "Why this is on your path" lines come from fixed rules in `src/lib/personalise.ts`: each rule looks at the plan (a step citing a given fact, a step that depends on a profile field) and the profile, and writes one line that names its steps, its fact ids and the profile fields behind it. Figures appear only through facts that may show one. Lines tied to the most urgent open step come first. French level was not in the profile, so it is a new optional question on the Today profiling card; it only adds an explanation, never a step.

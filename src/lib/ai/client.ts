@@ -13,6 +13,8 @@ export class AiError extends Error {
   constructor(
     public code: "NOT_CONFIGURED" | "BLOCKED" | "EMPTY" | "PARSE" | "UPSTREAM" | "TIMEOUT" | "RATE_LIMITED",
     message: string,
+    /** HTTP status from the AI service, when there was one. For the admin status page and logs; never shown to people. */
+    public httpStatus?: number,
   ) {
     super(message);
   }
@@ -81,7 +83,11 @@ export async function callStructuredWithMeta<T>(schema: z.ZodType<T>, parts: Par
       if (signal.aborted) throw new AiError("TIMEOUT", "The AI service took too long.");
       // A rate limit is not retried here: retrying makes it worse.
       if (statusOf(e) === 429) throw new AiError("RATE_LIMITED", "The AI service is busy. Try again in a minute.");
-      lastError = new AiError("UPSTREAM", "The AI service did not answer.");
+      const status = statusOf(e);
+      lastError = new AiError("UPSTREAM", "The AI service did not answer.", status);
+      console.warn(`[ai] model=${model} attempt=${meta.attempts} upstream status=${status ?? "none"}`);
+      // A refused key or an unknown model will not change on a second try.
+      if (status && status >= 400 && status < 500) break;
       continue;
     }
     const u = res.usageMetadata;
