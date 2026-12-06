@@ -231,7 +231,9 @@ export default function StartPage() {
   }
 
   const nextRef = useRef(next);
-  nextRef.current = next;
+  useEffect(() => {
+    nextRef.current = next;
+  });
   useEffect(() => {
     const node = columnRef.current;
     if (!node || revealed) return;

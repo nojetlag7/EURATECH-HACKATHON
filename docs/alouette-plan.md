@@ -61,8 +61,8 @@ Real files for every case in the brief: a text-layer PDF, a scanned PDF, a clear
 | `ADMIN_TOKEN` | any long random string | Vercel | the status page |
 | `DATABASE_URL` (optional) | Neon | Vercel | shared rate limits, backups |
 
-## 4. Questions before design
-1. Rename the whole product from Cachet to Alouette (page titles, texts, pitch), or only the header mark?
-2. Is the original lark mark (no Marianne, no "République Française") the right replacement for the government block?
-3. Do the "redis flags" mean ReDoS warnings about regular expressions (SonarCloud or a similar checker)?
-4. The brief asks for answers beyond our checked list (for example Revolut). They will be labelled "General explanation" and will not state amounts, fees or dates unless a source the search returned contains them. Agreed?
+## 4. Decisions (answered by the owner)
+1. **Rename everything** from Cachet to Alouette: header, page titles, texts, Ask Alouette AI. The repository and the Vercel address stay as they are.
+2. **An original lark mark** with a thin blue-white-red line and the name Alouette. No Marianne block, no DSFR.
+3. **The checker is Régis** (Better Call Régis, the Vibe Coding Arena quality dashboard), which scans the repository for vulnerabilities. Every finding it reports is fixed on this branch. The regex lint stays as a safeguard.
+4. **General answers are allowed**, labelled "General explanation", with live search links for current facts. They give no fee, amount or date unless a returned source contains it.
